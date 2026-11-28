@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 ## [Unreleased]
 
 ### Fixed
+- 统一 `package.json` 版本号至 `0.2.0`，并使 `lib/mcp.mjs` 的 `SERVER_INFO.version` 直接读取 `package.json` 单一来源。
 - `danger-full-access` 在 `codex exec` 与 `codex exec resume` 中统一透传 `--dangerously-bypass-approvals-and-sandbox`，新任务不再使用 `-s danger-full-access`。
 - `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
 

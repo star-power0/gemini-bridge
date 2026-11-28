@@ -97,7 +97,9 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
     params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } },
   }, reg, cfg);
   assert.equal(init.status, 200);
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   assert.equal(init.body.result.serverInfo.name, 'gemini-bridge');
+  assert.equal(init.body.result.serverInfo.version, pkg.version);
   assert.match(init.body.result.instructions, /agent_run/);
 
   const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, reg, cfg);
