@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 
 ### Changed
 - 本机 `config.json` 的 `agents.codex.defaultSandbox` 调整为 `danger-full-access`，其余配置保持原样。
+- 重构侧边栏监控界面（`public/index.html`）为 Agent 对话流布局：按 `session_id` 聚合多轮对话，支持完整 Markdown 渲染（标题、加粗、行内/块级代码、多级缩进列表、表格、可点击链接），默认折叠思考过程与终端命令为单行紧凑胶囊，并将改动文件列表与红绿 Git Diff 统一收纳到每轮底部折叠栏，同时压缩顶部状态栏。
 
 ## [0.2.0] - 2026-11-28
 

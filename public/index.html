@@ -3,67 +3,63 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Gemini Bridge · Codex Monitor</title>
+  <title>Gemini Bridge · Codex</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f8fc;
+      --bg: #ffffff;
       --surface: #ffffff;
-      --surface-soft: #f1f4f9;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --text-subtle: #64748b;
+      --surface-soft: #f4f6fa;
+      --surface-hover: #eaeff7;
+      --user-bubble: #eff4fb;
+      --user-border: #dce7f7;
+      --border: #e5e9f2;
+      --text: #1f2329;
+      --text-muted: #4e5969;
+      --text-subtle: #86909c;
       --accent: #2563eb;
-      --accent-soft: #eff6ff;
-      --think-bg: #f5f3ff;
-      --think-border: #ddd6fe;
+      --think-bg: #f6f4ff;
+      --think-border: #e3dcff;
       --think-text: #5b21b6;
+      --ok-text: #059669;
       --ok-bg: #ecfdf5;
-      --ok-text: #047857;
-      --ok-border: #a7f3d0;
+      --err-text: #dc2626;
       --err-bg: #fef2f2;
-      --err-text: #b91c1c;
-      --err-border: #fecaca;
+      --run-text: #d97706;
       --run-bg: #fffbeb;
-      --run-text: #b45309;
-      --run-border: #fde68a;
-      --term-bg: #0f172a;
-      --term-text: #e2e8f0;
-      --term-border: #1e293b;
+      --term-bg: #111827;
+      --term-text: #e5e7eb;
       --code-bg: #f1f5f9;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --code-text: #0f172a;
     }
 
     html[data-theme="dark"] {
-      --bg: #0b1120;
+      --bg: #0f172a;
       --surface: #111827;
       --surface-soft: #1e293b;
-      --border: #1f2937;
+      --surface-hover: #283548;
+      --user-bubble: #1b2840;
+      --user-border: #2a3f63;
+      --border: #243044;
       --text: #f1f5f9;
       --text-muted: #cbd5e1;
       --text-subtle: #94a3b8;
       --accent: #60a5fa;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --think-bg: rgba(139, 92, 246, 0.11);
-      --think-border: rgba(139, 92, 246, 0.35);
+      --think-bg: rgba(139, 92, 246, 0.12);
+      --think-border: rgba(139, 92, 246, 0.3);
       --think-text: #c4b5fd;
-      --ok-bg: rgba(16, 185, 129, 0.14);
       --ok-text: #34d399;
-      --ok-border: rgba(16, 185, 129, 0.32);
-      --err-bg: rgba(239, 68, 68, 0.14);
+      --ok-bg: rgba(16, 185, 129, 0.14);
       --err-text: #f87171;
-      --err-border: rgba(239, 68, 68, 0.32);
-      --run-bg: rgba(245, 158, 11, 0.14);
+      --err-bg: rgba(239, 68, 68, 0.14);
       --run-text: #fbbf24;
-      --run-border: rgba(245, 158, 11, 0.32);
+      --run-bg: rgba(245, 158, 11, 0.14);
       --term-bg: #030712;
       --term-text: #e2e8f0;
-      --term-border: #1e293b;
       --code-bg: #1e293b;
-      --shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      --code-text: #e2e8f0;
     }
 
     * { box-sizing: border-box; }
@@ -73,43 +69,48 @@
       background: var(--bg);
       color: var(--text);
       font-size: 14px;
-      line-height: 1.55;
+      line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    code, pre, .mono {
-      font-family: 'JetBrains Mono', Consolas, monospace;
-    }
+    code, pre, .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
 
+    /* Sticky compact topbar */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .topbar-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 14px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow);
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       white-space: nowrap;
     }
     .conn-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #10b981;
       flex-shrink: 0;
     }
     .conn-dot.offline { background: #ef4444; }
-    .topbar-controls {
+    .controls {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -117,15 +118,15 @@
       flex: 1;
       justify-content: flex-end;
     }
-    select.task-select {
-      max-width: 240px;
-      min-width: 110px;
-      padding: 5px 8px;
+    select.thread-select {
+      max-width: 220px;
+      min-width: 100px;
+      padding: 4px 8px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface-soft);
       color: var(--text);
-      font-size: 12.5px;
+      font-size: 12px;
       font-family: inherit;
       cursor: pointer;
     }
@@ -134,121 +135,284 @@
       background: var(--surface-soft);
       color: var(--text);
       border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 12.5px;
+      padding: 4px 8px;
+      font-size: 12px;
       cursor: pointer;
-      white-space: nowrap;
     }
-    .icon-btn:hover { border-color: var(--accent); }
+    .icon-btn:hover { background: var(--surface-hover); }
 
-    .container {
-      max-width: 1120px;
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-subtle);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+    }
+    .pill.running { background: var(--run-bg); color: var(--run-text); }
+    .pill.completed { background: var(--ok-bg); color: var(--ok-text); }
+    .pill.failed, .pill.stopped, .pill.interrupted { background: var(--err-bg); color: var(--err-text); }
+    .pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Conversation feed */
+    .feed {
+      max-width: 880px;
       margin: 0 auto;
-      padding: 14px;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Turn wrapper */
+    .turn {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .status-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text-muted);
-    }
-    .pill.running { background: var(--run-bg); color: var(--run-text); border-color: var(--run-border); }
-    .pill.completed { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
-    .pill.failed, .pill.stopped { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
-    .pulse {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
-
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-      margin: 10px 0;
-    }
-    .metric {
-      background: var(--surface-soft);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    .metric-label { font-size: 11px; color: var(--text-subtle); }
-    .metric-val { font-size: 14px; font-weight: 600; margin-top: 2px; word-break: break-all; }
-
-    .prompt-box {
-      background: var(--surface-soft);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
-      padding: 10px 12px;
-      font-size: 13px;
-      color: var(--text-muted);
-      white-space: pre-wrap;
-      word-break: break-word;
-      max-height: 150px;
-      overflow-y: auto;
-    }
-
-    .section-title {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-subtle);
-      margin: 4px 0 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .timeline {
+    /* User / Gemini dispatch bubble */
+    .msg-user-wrap {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .msg-role-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .msg-user {
+      max-width: 92%;
+      background: var(--user-bubble);
+      border: 1px solid var(--user-border);
+      border-radius: 14px 14px 4px 14px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .msg-user.clamped .md-content {
+      max-height: 150px;
+      overflow: hidden;
+      mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
+    }
+    .expand-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 0 0;
+      cursor: pointer;
     }
 
-    .tl-item {
-      border-radius: 10px;
+    /* Assistant / Codex stream */
+    .msg-assistant {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Collapsible compact step pills (thinking / commands / file_change / mcp) */
+    .step-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .step-card {
       border: 1px solid var(--border);
-      background: var(--surface);
+      border-radius: 9px;
+      background: var(--surface-soft);
       overflow: hidden;
     }
-    .tl-item.thinking {
+    .step-card.thinking {
       background: var(--think-bg);
       border-color: var(--think-border);
     }
-    .tl-item.error {
-      background: var(--err-bg);
-      border-color: var(--err-border);
+    .step-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
     }
-    .tl-head {
+    .step-summary:hover { background: var(--surface-hover); }
+    .step-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .step-caret {
+      font-size: 10px;
+      color: var(--text-subtle);
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+    .step-card.open .step-caret { transform: rotate(90deg); }
+    .step-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .step-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .badge-ok { color: var(--ok-text); background: var(--ok-bg); }
+    .badge-err { color: var(--err-text); background: var(--err-bg); }
+    .badge-run { color: var(--run-text); background: var(--run-bg); }
+
+    .step-detail {
+      display: none;
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+    }
+    .step-card.thinking .step-detail {
+      background: transparent;
+      border-top-color: var(--think-border);
+      color: var(--think-text);
+    }
+    .step-card.open .step-detail { display: block; }
+
+    .term-pre {
+      margin: 6px 0 0;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--term-bg);
+      color: var(--term-text);
+      font-size: 11.5px;
+      line-height: 1.45;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .cmd-full {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      word-break: break-all;
+      background: var(--surface-soft);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    /* Codex natural prose response */
+    .assistant-prose {
+      padding: 2px 2px;
+      color: var(--text);
+    }
+
+    /* Full Markdown typography */
+    .md-content { word-break: break-word; }
+    .md-content > *:first-child { margin-top: 0; }
+    .md-content > *:last-child { margin-bottom: 0; }
+    .md-content h1, .md-content h2, .md-content h3, .md-content h4 {
+      margin: 14px 0 6px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+    }
+    .md-content h1 { font-size: 17px; }
+    .md-content h2 { font-size: 15.5px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .md-content h3 { font-size: 14.5px; }
+    .md-content h4 { font-size: 14px; }
+    .md-content p { margin: 0 0 8px; }
+    .md-content ul, .md-content ol {
+      margin: 4px 0 10px;
+      padding-left: 20px;
+    }
+    .md-content li { margin: 3px 0; }
+    .md-content li > ul, .md-content li > ol {
+      margin: 3px 0 3px;
+    }
+    .md-content blockquote {
+      margin: 8px 0;
+      padding: 6px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface-soft);
+      border-radius: 0 6px 6px 0;
+      color: var(--text-muted);
+    }
+    .md-content code {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12.5px;
+    }
+    .md-content pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--term-bg);
+      color: var(--term-text);
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .md-content pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+    .md-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 12.5px;
+    }
+    .md-content th, .md-content td {
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      text-align: left;
+    }
+    .md-content th { background: var(--surface-soft); font-weight: 600; }
+
+    /* Bottom changed files & diff footer */
+    .changes-footer {
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+    .changes-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -259,86 +423,34 @@
       cursor: pointer;
       user-select: none;
     }
-    .tl-head-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex: 1;
-    }
-    .tl-cmd-text {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tl-body {
-      padding: 0 12px 12px;
-      font-size: 13.5px;
-    }
-    .tl-item.collapsed .tl-body { display: none; }
-
-    .think-text {
-      color: var(--think-text);
-      font-size: 13px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .term-pre {
-      margin: 0;
+    .changes-head:hover { background: var(--surface-hover); }
+    .changes-body {
+      display: none;
       padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--term-bg);
-      color: var(--term-text);
-      border: 1px solid var(--term-border);
-      font-size: 12px;
-      line-height: 1.45;
-      max-height: 280px;
-      overflow: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
     }
-
+    .changes-footer.open .changes-body { display: block; }
     .file-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      margin-bottom: 8px;
     }
     .chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 8px;
+      padding: 2px 8px;
       border-radius: 6px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-family: 'JetBrains Mono', monospace;
       background: var(--surface-soft);
       border: 1px solid var(--border);
     }
-    .chip .kind { font-weight: 700; text-transform: uppercase; font-size: 10.5px; }
-    .kind-add { color: var(--ok-text); }
-    .kind-delete { color: var(--err-text); }
-    .kind-edit, .kind-update { color: var(--accent); }
-
-    .md-body p { margin: 0 0 8px; }
-    .md-body p:last-child { margin-bottom: 0; }
-    .md-body pre {
-      background: var(--term-bg);
-      color: var(--term-text);
-      padding: 10px 12px;
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 12px;
-    }
-    .md-body code {
-      background: var(--code-bg);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 12.5px;
-    }
-    .md-body pre code { background: transparent; padding: 0; }
+    .kind-add { color: var(--ok-text); font-weight: 700; }
+    .kind-delete { color: var(--err-text); font-weight: 700; }
+    .kind-edit, .kind-mod { color: var(--accent); font-weight: 700; }
 
     .diff-pre {
       margin: 0;
@@ -346,19 +458,19 @@
       border-radius: 8px;
       background: var(--term-bg);
       color: #cbd5e1;
-      font-size: 12px;
+      font-size: 11.5px;
       line-height: 1.45;
-      max-height: 360px;
+      max-height: 340px;
       overflow: auto;
       white-space: pre;
     }
-    .diff-line-add { color: #4ade80; display: block; background: rgba(34,197,94,0.10); }
-    .diff-line-del { color: #f87171; display: block; background: rgba(239,68,68,0.10); }
-    .diff-line-hunk { color: #60a5fa; display: block; }
+    .diff-add { color: #4ade80; display: block; background: rgba(34, 197, 94, 0.12); }
+    .diff-del { color: #f87171; display: block; background: rgba(239, 68, 68, 0.12); }
+    .diff-hunk { color: #60a5fa; display: block; }
 
     .empty-state {
       text-align: center;
-      padding: 40px 18px;
+      padding: 56px 18px;
       color: var(--text-subtle);
     }
     .empty-state h3 { margin: 0 0 8px; color: var(--text); font-size: 16px; }
@@ -366,35 +478,31 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span id="connDot" class="conn-dot" title="SSE 实时连接"></span>
-      <span>Codex Monitor</span>
+    <div class="topbar-row">
+      <div class="brand">
+        <span id="connDot" class="conn-dot" title="SSE 实时连接"></span>
+        <span>Codex 对话流</span>
+      </div>
+      <div class="controls">
+        <select id="threadSelect" class="thread-select" aria-label="切换会话"></select>
+        <button id="themeBtn" class="icon-btn" title="切换浅/深色">🌙</button>
+      </div>
     </div>
-    <div class="topbar-controls">
-      <select id="taskSelect" class="task-select" aria-label="选择任务"></select>
-      <button id="themeBtn" class="icon-btn" title="切换浅/深色主题">🌙</button>
-    </div>
+    <div id="metaBar" class="meta-bar"></div>
   </header>
 
-  <main id="app" class="container">
-    <div class="card empty-state">
-      <h3>等待 Gemini 派发任务…</h3>
-      <p>连接已就绪。你在左侧 Gemini 网页端确认执行后，Codex 的思考、命令输出与文件改动会实时出现在这里。</p>
-    </div>
-  </main>
+  <main id="app" class="feed"></main>
 
   <script>
     const htmlEl = document.documentElement;
     const themeBtn = document.getElementById('themeBtn');
     const connDot = document.getElementById('connDot');
-    const taskSelect = document.getElementById('taskSelect');
+    const threadSelect = document.getElementById('threadSelect');
+    const metaBar = document.getElementById('metaBar');
     const appEl = document.getElementById('app');
 
-    const savedTheme = localStorage.getItem('gb_theme') || 'light';
-    setTheme(savedTheme);
-    themeBtn.addEventListener('click', () => {
-      setTheme(htmlEl.dataset.theme === 'dark' ? 'light' : 'dark');
-    });
+    setTheme(localStorage.getItem('gb_theme') || 'light');
+    themeBtn.addEventListener('click', () => setTheme(htmlEl.dataset.theme === 'dark' ? 'light' : 'dark'));
 
     function setTheme(theme) {
       htmlEl.dataset.theme = theme;
@@ -404,38 +512,447 @@
 
     const state = {
       tasks: [],
-      selectedId: new URLSearchParams(location.search).get('task') || null,
       agents: [],
-      collapsed: new Set(),
+      selectedThreadKey: new URLSearchParams(location.search).get('task') || null,
+      openItems: new Set(),
+      expandedPrompts: new Set(),
     };
 
     function esc(s) {
       return String(s ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    function renderMarkdownLite(text) {
-      if (!text) return '';
-      const blocks = [];
-      let raw = String(text).replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
-        const idx = blocks.length;
-        blocks.push(`<pre><code>${esc(code.trimEnd())}</code></pre>`);
-        return `@@BLOCK_${idx}@@`;
-      });
-      raw = esc(raw)
-        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-      const paras = raw.split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
-      return paras.replace(/@@BLOCK_(\d+)@@/g, (_, i) => blocks[Number(i)]);
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function formatDuration(ms) {
       if (ms == null) return '-';
       const s = Math.floor(ms / 1000);
-      if (s < 60) return `${s}s`;
-      return `${Math.floor(s / 60)}m ${s % 60}s`;
+      return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+    }
+
+    function formatTokens(u) {
+      if (!u) return '';
+      const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+      return `${fmt(u.input_tokens || 0)} in / ${fmt(u.output_tokens || 0)} out`;
+    }
+
+    /** Format inline Markdown: links, bare URLs, inline code, bold, italic. */
+    function renderInlineMd(rawText) {
+      const codeSpans = [];
+      let s = String(rawText).replace(/`([^`\n]+)`/g, (_, code) => {
+        const idx = codeSpans.length;
+        codeSpans.push(`<code>${esc(code)}</code>`);
+        return `\x00CODE${idx}\x00`;
+      });
+
+      const links = [];
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+        const idx = links.length;
+        links.push(`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`);
+        return `\x00LINK${idx}\x00`;
+      });
+
+      s = esc(s);
+      s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, pre, url) => {
+        return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+      });
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+      s = s.replace(/\x00LINK(\d+)\x00/g, (_, i) => links[Number(i)]);
+      s = s.replace(/\x00CODE(\d+)\x00/g, (_, i) => codeSpans[Number(i)]);
+      return s;
+    }
+
+    /** Clean, dependency-free Markdown renderer supporting headings, nested lists, code blocks, quotes, and tables. */
+    function renderMarkdown(mdText) {
+      if (!mdText) return '';
+      const codeBlocks = [];
+      const text = String(mdText).replace(/\r\n/g, '\n').replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${esc(code.trimEnd())}</code></pre>`);
+        return `\n@@CODEBLOCK_${idx}@@\n`;
+      });
+
+      const lines = text.split('\n');
+      const out = [];
+      const listStack = []; // [{ tag: 'ul'|'ol', indent: number }]
+      let paraBuf = [];
+
+      const flushPara = () => {
+        if (!paraBuf.length) return;
+        out.push(`<p>${paraBuf.map(renderInlineMd).join('<br>')}</p>`);
+        paraBuf = [];
+      };
+      const closeListsTo = (indent) => {
+        while (listStack.length && listStack[listStack.length - 1].indent > indent) {
+          const top = listStack.pop();
+          out.push(`</${top.tag}>`);
+        }
+      };
+      const closeAllLists = () => closeListsTo(-1);
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          flushPara();
+          closeAllLists();
+          continue;
+        }
+
+        const cbMatch = /^@@CODEBLOCK_(\d+)@@$/.exec(trimmed);
+        if (cbMatch) {
+          flushPara();
+          closeAllLists();
+          out.push(codeBlocks[Number(cbMatch[1])]);
+          continue;
+        }
+
+        const hMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+        if (hMatch) {
+          flushPara();
+          closeAllLists();
+          const lvl = hMatch[1].length;
+          out.push(`<h${lvl}>${renderInlineMd(hMatch[2])}</h${lvl}>`);
+          continue;
+        }
+
+        if (/^---+$/.test(trimmed)) {
+          flushPara();
+          closeAllLists();
+          out.push('<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">');
+          continue;
+        }
+
+        const bqMatch = /^>\s?(.*)$/.exec(trimmed);
+        if (bqMatch) {
+          flushPara();
+          closeAllLists();
+          out.push(`<blockquote>${renderInlineMd(bqMatch[1])}</blockquote>`);
+          continue;
+        }
+
+        // Markdown table
+        if (trimmed.startsWith('|') && lines[i + 1] && /^\|\s*[-:]+/.test(lines[i + 1].trim())) {
+          flushPara();
+          closeAllLists();
+          const parseRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+          const headers = parseRow(trimmed);
+          i += 1; // skip separator
+          const rows = [];
+          while (i + 1 < lines.length && lines[i + 1].trim().startsWith('|')) {
+            i += 1;
+            rows.push(parseRow(lines[i]));
+          }
+          const th = headers.map((h) => `<th>${renderInlineMd(h)}</th>`).join('');
+          const tb = rows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('');
+          out.push(`<table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`);
+          continue;
+        }
+
+        const listMatch = /^(\s*)([-*]|\d+\.)\s+(.+)$/.exec(line);
+        if (listMatch) {
+          flushPara();
+          const indent = listMatch[1].length;
+          const tag = /^\d+\./.test(listMatch[2]) ? 'ol' : 'ul';
+          const top = listStack[listStack.length - 1];
+          if (!top || indent > top.indent) {
+            listStack.push({ tag, indent });
+            out.push(`<${tag}>`);
+          } else {
+            closeListsTo(indent);
+            const cur = listStack[listStack.length - 1];
+            if (!cur || cur.tag !== tag || cur.indent !== indent) {
+              if (cur && cur.indent === indent) out.push(`</${listStack.pop().tag}>`);
+              listStack.push({ tag, indent });
+              out.push(`<${tag}>`);
+            }
+          }
+          out.push(`<li>${renderInlineMd(listMatch[3])}</li>`);
+          continue;
+        }
+
+        closeAllLists();
+        paraBuf.push(line);
+      }
+      flushPara();
+      closeAllLists();
+      return `<div class="md-content">${out.join('')}</div>`;
+    }
+
+    /** Group tasks sharing the same session_id into one multi-turn conversation thread. */
+    function getThreads() {
+      const map = new Map();
+      const sorted = [...state.tasks].sort((a, b) => a.started_at - b.started_at);
+      for (const t of sorted) {
+        const key = t.session_id || t.task_id;
+        if (!map.has(key)) {
+          map.set(key, { key, session_id: t.session_id, turns: [] });
+        }
+        map.get(key).turns.push(t);
+      }
+      return [...map.values()].sort((a, b) => {
+        const la = a.turns[a.turns.length - 1].started_at;
+        const lb = b.turns[b.turns.length - 1].started_at;
+        return lb - la;
+      });
+    }
+
+    function summarizeCmdLabel(cmd) {
+      const s = String(cmd || '').replace(/\s+/g, ' ').trim();
+      const short = s.replace(/^"[^"]*?(pwsh|powershell|cmd)(\.exe)?"\s+(-NoProfile\s+)?(-Command\s+)?/i, '');
+      return short.length > 72 ? short.slice(0, 69) + '…' : short;
+    }
+
+    function renderDiffHtml(diffText) {
+      if (!diffText) return '';
+      const html = diffText.split(/\r?\n/).map((line) => {
+        if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${esc(line)}</span>`;
+        if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-del">${esc(line)}</span>`;
+        if (line.startsWith('@@') || line.startsWith('diff --git')) return `<span class="diff-hunk">${esc(line)}</span>`;
+        return `${esc(line)}\n`;
+      }).join('');
+      return `<pre class="diff-pre">${html}</pre>`;
+    }
+
+    window.toggleCard = function (key) {
+      if (state.openItems.has(key)) state.openItems.delete(key);
+      else state.openItems.add(key);
+      render();
+    };
+
+    window.togglePrompt = function (taskId) {
+      if (state.expandedPrompts.has(taskId)) state.expandedPrompts.delete(taskId);
+      else state.expandedPrompts.add(taskId);
+      render();
+    };
+
+    function renderCollapsedItem(item, keyPrefix, idx) {
+      const key = `${keyPrefix}:${item.itemId || item.id || idx}`;
+      const open = state.openItems.has(key);
+
+      if (item.kind === 'reasoning') {
+        const preview = String(item.text || '').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim().slice(0, 48);
+        return `<div class="step-card thinking ${open ? 'open' : ''}">
+          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
+            <div class="step-left"><span class="step-caret">▶</span><span>💭 思考：${esc(preview || '推理过程')}</span></div>
+            ${item.status === 'running' ? '<span class="step-badge badge-run">思考中</span>' : ''}
+          </div>
+          <div class="step-detail">${renderMarkdown(item.text)}</div>
+        </div>`;
+      }
+
+      if (item.kind === 'command') {
+        const badgeCls = item.status === 'running' ? 'badge-run' : (item.exitCode === 0 ? 'badge-ok' : 'badge-err');
+        const badgeTxt = item.status === 'running' ? '运行中' : `exit ${item.exitCode ?? '?'}`;
+        return `<div class="step-card ${open ? 'open' : ''}">
+          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
+            <div class="step-left"><span class="step-caret">▶</span><span class="mono step-label">💻 ${esc(summarizeCmdLabel(item.command))}</span></div>
+            <span class="step-badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <div class="step-detail">
+            <div class="cmd-full">$ ${esc(item.command)}</div>
+            <pre class="term-pre">${esc(item.output || '(无终端输出)')}</pre>
+          </div>
+        </div>`;
+      }
+
+      if (item.kind === 'file_change') {
+        const files = item.changes || [];
+        return `<div class="step-card ${open ? 'open' : ''}">
+          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
+            <div class="step-left"><span class="step-caret">▶</span><span>📝 改动 ${files.length} 个文件</span></div>
+          </div>
+          <div class="step-detail">
+            <div class="file-chips">
+              ${files.map((c) => `<span class="chip"><span class="kind-${esc((c.kind || 'edit').toLowerCase())}">${esc(c.kind || 'edit')}</span>${esc(c.path)}</span>`).join('')}
+            </div>
+          </div>
+        </div>`;
+      }
+
+      if (item.kind === 'mcp_tool') {
+        return `<div class="step-card ${open ? 'open' : ''}">
+          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
+            <div class="step-left"><span class="step-caret">▶</span><span class="mono step-label">🔌 ${esc(item.title)}</span></div>
+            <span class="step-badge ${item.status === 'running' ? 'badge-run' : 'badge-ok'}">${esc(item.status)}</span>
+          </div>
+          <div class="step-detail">
+            ${item.text ? `<pre class="term-pre">${esc(item.text)}</pre>` : ''}
+            ${item.output ? `<pre class="term-pre">${esc(item.output)}</pre>` : ''}
+          </div>
+        </div>`;
+      }
+
+      if (item.kind === 'error') {
+        return `<div class="step-card open">
+          <div class="step-summary"><div class="step-left"><span>⚠️ 执行异常</span></div><span class="step-badge badge-err">error</span></div>
+          <div class="step-detail">${esc(item.text)}</div>
+        </div>`;
+      }
+      return '';
+    }
+
+    function renderTurn(turn) {
+      const promptText = turn.prompt || turn.prompt_preview || '';
+      const isLong = promptText.length > 260 || promptText.split('\n').length > 6;
+      const expanded = state.expandedPrompts.has(turn.task_id);
+
+      const userBubble = `
+        <div class="msg-user-wrap">
+          <span class="msg-role-tag">🧭 Gemini 指令</span>
+          <div class="msg-user ${isLong && !expanded ? 'clamped' : ''}">
+            ${renderMarkdown(promptText)}
+            ${isLong ? `<button class="expand-link" onclick="togglePrompt('${esc(turn.task_id)}')">${expanded ? '收起指令' : '展开完整指令'}</button>` : ''}
+          </div>
+        </div>`;
+
+      // Interleave collapsed tool/thinking groups with natural prose message bubbles.
+      const timeline = turn.timeline || [];
+      const segments = [];
+      let stepBuf = [];
+      const flushSteps = () => {
+        if (!stepBuf.length) return;
+        segments.push(`<div class="step-group">${stepBuf.join('')}</div>`);
+        stepBuf = [];
+      };
+
+      timeline.forEach((item, idx) => {
+        if (item.kind === 'message') {
+          flushSteps();
+          segments.push(`<div class="assistant-prose">${renderMarkdown(item.text)}</div>`);
+        } else {
+          stepBuf.push(renderCollapsedItem(item, turn.task_id, idx));
+        }
+      });
+      flushSteps();
+
+      // Fallback if final last_message wasn't in timeline yet.
+      const hasSameFinal = timeline.some((it) => it.kind === 'message' && it.text === turn.last_message);
+      if (turn.last_message && !hasSameFinal) {
+        segments.push(`<div class="assistant-prose">${renderMarkdown(turn.last_message)}</div>`);
+      }
+      if (!segments.length && turn.status === 'running') {
+        segments.push('<div class="assistant-prose" style="color:var(--text-subtle)">Codex 正在思考与准备执行…</div>');
+      }
+      if (turn.stderr) {
+        const errKey = `stderr:${turn.task_id}`;
+        const errOpen = state.openItems.has(errKey);
+        segments.push(`<div class="step-card ${errOpen ? 'open' : ''}">
+          <div class="step-summary" onclick="toggleCard('${esc(errKey)}')">
+            <div class="step-left"><span class="step-caret">▶</span><span>⚠️ 终端 Stderr 日志</span></div>
+          </div>
+          <div class="step-detail"><pre class="term-pre">${esc(turn.stderr)}</pre></div>
+        </div>`);
+      }
+
+      // Bottom file changes / diff footer (always at the very end of the turn).
+      let footer = '';
+      const diffKey = `diff:${turn.task_id}`;
+      const diffOpen = state.openItems.has(diffKey);
+      if (turn.git?.isGitRepo && (turn.git.status || turn.git.diff)) {
+        const files = (turn.git.status || '').split(/\r?\n/).filter((l) => l && !l.startsWith('##'));
+        if (files.length || turn.git.diffStat) {
+          footer = `<div class="changes-footer ${diffOpen ? 'open' : ''}">
+            <div class="changes-head" onclick="toggleCard('${esc(diffKey)}')">
+              <span>📁 本轮文件改动（${files.length} 个文件）</span>
+              <span style="color:var(--text-subtle);font-size:11.5px">${diffOpen ? '收起 Diff ▾' : '查看 Diff ▸'}</span>
+            </div>
+            <div class="changes-body">
+              ${turn.git.diffStat ? `<div class="mono" style="font-size:11.5px;color:var(--text-subtle);margin-bottom:8px">${esc(turn.git.diffStat)}</div>` : ''}
+              ${turn.git.diff ? renderDiffHtml(turn.git.diff) : `<pre class="term-pre">${esc(turn.git.status)}</pre>`}
+            </div>
+          </div>`;
+        }
+      } else if (turn.file_changes) {
+        const fc = turn.file_changes;
+        const count = (fc.created?.length || 0) + (fc.modified?.length || 0) + (fc.deleted?.length || 0);
+        if (count > 0) {
+          const chips = [
+            ...(fc.created || []).map((f) => `<span class="chip"><span class="kind-add">+</span>${esc(f)}</span>`),
+            ...(fc.modified || []).map((f) => `<span class="chip"><span class="kind-edit">M</span>${esc(f)}</span>`),
+            ...(fc.deleted || []).map((f) => `<span class="chip"><span class="kind-delete">-</span>${esc(f)}</span>`),
+          ].join('');
+          footer = `<div class="changes-footer ${diffOpen ? 'open' : ''}">
+            <div class="changes-head" onclick="toggleCard('${esc(diffKey)}')">
+              <span>📁 本轮改动 ${count} 个文件</span>
+              <span style="color:var(--text-subtle);font-size:11.5px">${diffOpen ? '收起 ▾' : '展开 ▸'}</span>
+            </div>
+            <div class="changes-body"><div class="file-chips">${chips}</div></div>
+          </div>`;
+        }
+      }
+
+      return `<div class="turn">
+        ${userBubble}
+        <div class="msg-assistant">
+          <span class="msg-role-tag">🤖 Codex (${esc(turn.model || 'default')} · ${esc(turn.reasoning_effort || 'default')})</span>
+          ${segments.join('')}
+          ${footer}
+        </div>
+      </div>`;
+    }
+
+    function renderThreadSelector(threads) {
+      if (!threads.length) {
+        threadSelect.innerHTML = '<option value="">暂无会话</option>';
+        return;
+      }
+      if (!state.selectedThreadKey || !threads.some((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey))) {
+        state.selectedThreadKey = threads[0].key;
+      }
+      threadSelect.innerHTML = threads.map((th) => {
+        const last = th.turns[th.turns.length - 1];
+        const icon = last.status === 'running' ? '●' : last.status === 'completed' ? '✓' : '✕';
+        const shortPrompt = (th.turns[0].prompt_preview || '').replace(/\s+/g, ' ').slice(0, 18);
+        return `<option value="${esc(th.key)}" ${th.key === state.selectedThreadKey ? 'selected' : ''}>${esc(`${icon} ${shortPrompt || last.task_id.slice(-6)} (${th.turns.length}轮)`)}</option>`;
+      }).join('');
+    }
+
+    threadSelect.addEventListener('change', () => {
+      state.selectedThreadKey = threadSelect.value;
+      render();
+    });
+
+    function render() {
+      const threads = getThreads();
+      renderThreadSelector(threads);
+      const thread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey));
+
+      if (!thread) {
+        metaBar.innerHTML = '';
+        const codex = state.agents.find((a) => a.name === 'codex');
+        const info = codex?.configSummary
+          ? `<p class="mono" style="font-size:12px">默认模型：${esc(codex.configSummary.model || 'default')} (${esc(codex.configSummary.model_reasoning_effort || 'default')})</p>`
+          : '';
+        appEl.innerHTML = `<div class="empty-state">
+          <h3>等待 Gemini 指挥 Codex…</h3>
+          <p>在左侧与 Gemini 确定方案并让它派发任务后，这里会以对话形式实时呈现。</p>
+          ${info}
+        </div>`;
+        return;
+      }
+
+      const last = thread.turns[thread.turns.length - 1];
+      const elapsed = last.status === 'running' ? (Date.now() - last.started_at) : last.elapsed_ms;
+      const totalTokens = thread.turns.reduce((acc, t) => ({
+        input_tokens: acc.input_tokens + (t.summary?.usage?.input_tokens || 0),
+        output_tokens: acc.output_tokens + (t.summary?.usage?.output_tokens || 0),
+      }), { input_tokens: 0, output_tokens: 0 });
+
+      metaBar.innerHTML = `
+        <span class="pill ${esc(last.status)}">${last.status === 'running' ? '<span class="pulse"></span>运行中' : esc(last.status)}</span>
+        <span class="pill mono">${esc(last.model || 'default')}</span>
+        ${last.reasoning_effort ? `<span class="pill">${esc(last.reasoning_effort)}</span>` : ''}
+        <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
+        ${totalTokens.input_tokens ? `<span class="mono">${formatTokens(totalTokens)}</span>` : ''}
+        <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" title="${esc(last.workspace)}">${esc(last.workspace)}</span>
+      `;
+
+      appEl.innerHTML = thread.turns.map(renderTurn).join('');
     }
 
     function upsertTask(incoming, { selectIfNew = false } = {}) {
@@ -444,189 +961,11 @@
         state.tasks[idx] = { ...state.tasks[idx], ...incoming };
       } else {
         state.tasks.unshift(incoming);
-        if (selectIfNew || !state.selectedId) {
-          state.selectedId = incoming.task_id;
+        if (selectIfNew || !state.selectedThreadKey) {
+          state.selectedThreadKey = incoming.session_id || incoming.task_id;
         }
       }
-      renderTaskSelector();
       render();
-    }
-
-    function renderTaskSelector() {
-      if (!state.tasks.length) {
-        taskSelect.innerHTML = '<option value="">暂无任务</option>';
-        return;
-      }
-      if (!state.selectedId || !state.tasks.some((t) => t.task_id === state.selectedId)) {
-        state.selectedId = state.tasks[0].task_id;
-      }
-      taskSelect.innerHTML = state.tasks.map((t) => {
-        const icon = t.status === 'running' ? '●' : t.status === 'completed' ? '✓' : '✕';
-        const label = `${icon} ${t.model || t.agent} · ${t.task_id.slice(-6)}`;
-        return `<option value="${esc(t.task_id)}" ${t.task_id === state.selectedId ? 'selected' : ''}>${esc(label)}</option>`;
-      }).join('');
-    }
-
-    taskSelect.addEventListener('change', () => {
-      state.selectedId = taskSelect.value;
-      render();
-    });
-
-    function renderDiff(diffText) {
-      if (!diffText) return '';
-      const lines = diffText.split(/\r?\n/).map((line) => {
-        if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-line-add">${esc(line)}</span>`;
-        if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-line-del">${esc(line)}</span>`;
-        if (line.startsWith('@@') || line.startsWith('diff --git')) return `<span class="diff-line-hunk">${esc(line)}</span>`;
-        return `${esc(line)}\n`;
-      }).join('');
-      return `<pre class="diff-pre">${lines}</pre>`;
-    }
-
-    function renderTimelineItem(item, idx) {
-      const key = item.itemId || item.id || String(idx);
-      const isCollapsed = state.collapsed.has(key);
-      const cls = `tl-item ${item.kind === 'reasoning' ? 'thinking' : ''} ${item.kind === 'error' ? 'error' : ''} ${isCollapsed ? 'collapsed' : ''}`;
-
-      if (item.kind === 'reasoning') {
-        return `<div class="${cls}" data-key="${esc(key)}">
-          <div class="tl-head" onclick="toggleItem('${esc(key)}')">
-            <div class="tl-head-left"><span>💭 思考过程</span></div>
-            <span class="pill ${item.status}">${item.status === 'running' ? '<span class="pulse"></span>思考中' : '收起/展开'}</span>
-          </div>
-          <div class="tl-body"><div class="think-text">${esc(item.text)}</div></div>
-        </div>`;
-      }
-
-      if (item.kind === 'command') {
-        const badgeCls = item.status === 'running' ? 'running' : (item.exitCode === 0 ? 'completed' : 'failed');
-        const badgeText = item.status === 'running' ? '<span class="pulse"></span>运行中' : `exit ${item.exitCode ?? '?'}`;
-        return `<div class="${cls}" data-key="${esc(key)}">
-          <div class="tl-head" onclick="toggleItem('${esc(key)}')">
-            <div class="tl-head-left"><span>💻</span><span class="tl-cmd-text">$ ${esc(item.command)}</span></div>
-            <span class="pill ${badgeCls}">${badgeText}</span>
-          </div>
-          <div class="tl-body">
-            <pre class="term-pre">${esc(item.output || '(无终端输出)')}</pre>
-          </div>
-        </div>`;
-      }
-
-      if (item.kind === 'file_change') {
-        const chips = (item.changes || []).map((c) => {
-          const kind = (c.kind || 'edit').toLowerCase();
-          return `<span class="chip"><span class="kind kind-${esc(kind)}">${esc(kind)}</span><span>${esc(c.path)}</span></span>`;
-        }).join('');
-        return `<div class="${cls}" data-key="${esc(key)}">
-          <div class="tl-head" onclick="toggleItem('${esc(key)}')">
-            <div class="tl-head-left"><span>📝 文件变更 (${(item.changes || []).length})</span></div>
-          </div>
-          <div class="tl-body"><div class="file-chips">${chips}</div></div>
-        </div>`;
-      }
-
-      if (item.kind === 'mcp_tool') {
-        return `<div class="${cls}" data-key="${esc(key)}">
-          <div class="tl-head" onclick="toggleItem('${esc(key)}')">
-            <div class="tl-head-left"><span>🔌 MCP: ${esc(item.title)}</span></div>
-            <span class="pill ${item.status}">${esc(item.status)}</span>
-          </div>
-          <div class="tl-body">
-            ${item.text ? `<pre class="term-pre">${esc(item.text)}</pre>` : ''}
-          </div>
-        </div>`;
-      }
-
-      if (item.kind === 'error') {
-        return `<div class="${cls}" data-key="${esc(key)}">
-          <div class="tl-head"><span>⚠️ 错误</span></div>
-          <div class="tl-body"><div>${esc(item.text)}</div></div>
-        </div>`;
-      }
-
-      return `<div class="${cls}" data-key="${esc(key)}">
-        <div class="tl-head" onclick="toggleItem('${esc(key)}')">
-          <div class="tl-head-left"><span>💬 Codex 播报</span></div>
-          <span class="pill ${item.status}">${item.status === 'running' ? '<span class="pulse"></span>输出中' : '已完成'}</span>
-        </div>
-        <div class="tl-body md-body">${renderMarkdownLite(item.text)}</div>
-      </div>`;
-    }
-
-    window.toggleItem = function (key) {
-      if (state.collapsed.has(key)) state.collapsed.delete(key);
-      else state.collapsed.add(key);
-      render();
-    };
-
-    function render() {
-      const task = state.tasks.find((t) => t.task_id === state.selectedId);
-      if (!task) {
-        const codex = state.agents.find((a) => a.name === 'codex');
-        const info = codex?.configSummary
-          ? `<p class="mono" style="font-size:12px">当前默认：${esc(codex.configSummary.model || 'default')} (${esc(codex.configSummary.model_reasoning_effort || 'default')})</p>`
-          : '';
-        appEl.innerHTML = `<div class="card empty-state">
-          <h3>等待 Gemini 派发 Codex 任务…</h3>
-          <p>在左侧 Gemini 对话框中提及 <strong>@Gemini Bridge</strong> 讨论完需求并让它执行后，这里会实时展示思考过程、命令行输出和文件 Diff。</p>
-          ${info}
-        </div>`;
-        return;
-      }
-
-      const elapsed = task.status === 'running' ? (Date.now() - task.started_at) : task.elapsed_ms;
-      const usage = task.summary?.usage;
-      const tokenStr = usage ? `${usage.input_tokens || 0} in / ${usage.output_tokens || 0} out` : '-';
-      const timeline = task.timeline || [];
-
-      let diffBlock = '';
-      if (task.git?.isGitRepo && (task.git.diff || task.git.diffStat)) {
-        diffBlock = `<div class="card">
-          <div class="section-title"><span>Git 变更汇总</span><span class="mono">${esc(task.git.diffStat || '')}</span></div>
-          ${task.git.diff ? renderDiff(task.git.diff) : `<pre class="term-pre">${esc(task.git.status || '工作区无变更')}</pre>`}
-        </div>`;
-      } else if (task.file_changes) {
-        const fc = task.file_changes;
-        const all = [
-          ...(fc.created || []).map((f) => `<span class="chip"><span class="kind kind-add">add</span>${esc(f)}</span>`),
-          ...(fc.modified || []).map((f) => `<span class="chip"><span class="kind kind-edit">mod</span>${esc(f)}</span>`),
-          ...(fc.deleted || []).map((f) => `<span class="chip"><span class="kind kind-delete">del</span>${esc(f)}</span>`),
-        ].join('');
-        if (all) {
-          diffBlock = `<div class="card"><div class="section-title"><span>非 Git 目录文件变更</span></div><div class="file-chips">${all}</div></div>`;
-        }
-      }
-
-      appEl.innerHTML = `
-        <section class="card">
-          <div class="status-row">
-            <span class="pill ${esc(task.status)}">
-              ${task.status === 'running' ? '<span class="pulse"></span>运行中' : esc(task.status)}
-            </span>
-            ${task.model ? `<span class="pill mono">${esc(task.model)}</span>` : ''}
-            ${task.reasoning_effort ? `<span class="pill">推理: ${esc(task.reasoning_effort)}</span>` : ''}
-            <span class="pill">${esc(task.sandbox || 'workspace-write')}</span>
-            <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
-          </div>
-          <div class="meta-grid">
-            <div class="metric"><div class="metric-label">工作区</div><div class="metric-val mono" style="font-size:12px">${esc(task.workspace)}</div></div>
-            <div class="metric"><div class="metric-label">执行命令 / 改动文件</div><div class="metric-val">${task.summary?.commands_run || 0} 条命令 · ${(task.summary?.files_touched || []).length} 文件</div></div>
-            <div class="metric"><div class="metric-label">Tokens</div><div class="metric-val mono" style="font-size:12px">${esc(tokenStr)}</div></div>
-          </div>
-          <div class="prompt-box">${esc(task.prompt || task.prompt_preview || '')}</div>
-          ${task.session_id ? `<div style="margin-top:8px;font-size:11.5px;color:var(--text-subtle)" class="mono">session_id: ${esc(task.session_id)}</div>` : ''}
-        </section>
-
-        <section>
-          <div class="section-title"><span>实时执行时间线</span><span>${timeline.length} 项</span></div>
-          <div class="timeline">
-            ${timeline.length ? timeline.map(renderTimelineItem).join('') : '<div class="card" style="color:var(--text-subtle)">Codex 正在启动中…</div>'}
-          </div>
-        </section>
-
-        ${task.stderr ? `<section class="card"><div class="section-title"><span>Stderr</span></div><pre class="term-pre">${esc(task.stderr)}</pre></section>` : ''}
-        ${diffBlock}
-      `;
     }
 
     fetch('/api/agents').then((r) => r.json()).then((d) => {
@@ -640,7 +979,6 @@
     es.addEventListener('snapshot', (e) => {
       const data = JSON.parse(e.data);
       state.tasks = data.tasks || [];
-      renderTaskSelector();
       render();
     });
     es.addEventListener('task.created', (e) => {
@@ -660,8 +998,7 @@
       if (!task) {
         task = { ...ev.task, timeline: [] };
         state.tasks.unshift(task);
-        state.selectedId = task.task_id;
-        renderTaskSelector();
+        state.selectedThreadKey = task.session_id || task.task_id;
       } else {
         Object.assign(task, ev.task);
       }
@@ -674,10 +1011,12 @@
     });
 
     setInterval(() => {
-      const task = state.tasks.find((t) => t.task_id === state.selectedId);
+      const threads = getThreads();
+      const thread = threads.find((th) => th.key === state.selectedThreadKey);
+      const last = thread?.turns[thread.turns.length - 1];
       const pill = document.getElementById('elapsedPill');
-      if (task && task.status === 'running' && pill) {
-        pill.textContent = formatDuration(Date.now() - task.started_at);
+      if (last && last.status === 'running' && pill) {
+        pill.textContent = formatDuration(Date.now() - last.started_at);
       }
     }, 1000);
   </script>
