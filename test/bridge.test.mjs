@@ -10,10 +10,10 @@ import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { loadConfig, safeResolve, resolveRevealTarget, HttpError } from '../lib/config.mjs';
+import { loadConfig, safeResolve, resolveRevealTarget, unifiedFileDiff, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
-import { buildCodexArgs } from '../lib/agents.mjs';
+import { buildCodexArgs, getTasksForUi, subscribeAgentEvents } from '../lib/agents.mjs';
 
 test('safeResolve enforces allowedRoots and sensitive file deny rules', () => {
   const cfg = loadConfig({ force: true });
@@ -46,12 +46,14 @@ test('resolveRevealTarget normalizes Windows line links, workspace relatives, an
 });
 
 test('fs tools support write, backup, edit, search, glob, and soft-delete', async () => {
-  const cfg = loadConfig({ force: true });
+  const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  const tmpDir = path.join('A:\\ClaudeWorkspace\\.tmp', `gemini-bridge-test-${stamp}`);
+  const tmpState = path.join('A:\\ClaudeWorkspace\\.tmp', `gemini-bridge-state-${stamp}`);
+  await fsp.mkdir(tmpDir, { recursive: true });
+  const cfg = { ...loadConfig({ force: true }), stateDir: tmpState };
   const reg = buildToolRegistry();
   const call = (name, args) => reg.byName.get(name).handler(args, cfg);
 
-  const tmpDir = path.join('A:\\ClaudeWorkspace\\.tmp', 'gemini-bridge-test-' + Date.now());
-  await fsp.mkdir(tmpDir, { recursive: true });
   const fileA = path.join(tmpDir, 'hello.txt');
 
   try {
@@ -78,6 +80,7 @@ test('fs tools support write, backup, edit, search, glob, and soft-delete', asyn
     assert.equal(fs.existsSync(d1.trash), true);
   } finally {
     await fsp.rm(tmpDir, { recursive: true, force: true });
+    await fsp.rm(tmpState, { recursive: true, force: true });
   }
 });
 
@@ -271,5 +274,42 @@ test('OAuth PKCE flow issues working Bearer token', async () => {
   } finally {
     srv.close();
     await fsp.rm(tmpStateDir, { recursive: true, force: true });
+  }
+});
+
+test('direct fs_* mutations and shell_run stream unified diffs to UI and merge per workspace', async () => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-direct-'));
+  const wsDir = path.join(tmpDir, 'my-proj');
+  await fsp.mkdir(wsDir, { recursive: true });
+  const cfg = { ...loadConfig({ force: true }), allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state') };
+  const reg = buildToolRegistry();
+  const call = (name, args) => reg.byName.get(name).handler(args, cfg);
+
+  const events = [];
+  const unsub = subscribeAgentEvents((ev) => events.push(ev));
+  try {
+    const d1 = unifiedFileDiff('a.txt', 'one\ntwo\nthree\n', 'one\ntwo-edited\nthree\n', 'M');
+    assert.match(d1, /^diff --git a\/a\.txt b\/a\.txt/m);
+    assert.match(d1, /@@ -1,3 \+1,3 @@/);
+    assert.match(d1, /-two\n\+two-edited/);
+
+    const fileA = path.join(wsDir, 'app.js');
+    await call('fs_write', { path: fileA, content: 'const x = 1;\nconsole.log(x);\n' });
+    await call('fs_edit', { path: fileA, old_string: 'const x = 1;', new_string: 'const x = 42;' });
+    const sh = await call('shell_run', { cwd: wsDir, command: 'node -p 123', wait_ms: 5000 });
+    assert.equal(sh.status, 'completed');
+
+    const directTasks = getTasksForUi().filter((t) => t.agent === 'gemini-direct' && t.workspace.toLowerCase() === wsDir.toLowerCase());
+    assert.equal(directTasks.length, 1);
+    const t = directTasks[0];
+    assert.equal(t.status, 'completed');
+    assert.ok(t.timeline.some((it) => it.kind === 'file_change' && it.title === 'fs_write'));
+    assert.ok(t.timeline.some((it) => it.kind === 'file_change' && it.title === 'fs_edit'));
+    assert.ok(t.timeline.some((it) => it.kind === 'command' && it.exitCode === 0 && /123/.test(it.output)));
+    assert.match(t.file_changes.diff, /diff --git a\/app\.js b\/app\.js/);
+    assert.ok(events.some((ev) => ev.type === 'task.created' && ev.task.agent === 'gemini-direct'));
+  } finally {
+    unsub();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
   }
 });

@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
   - `systematic-debugging`（四阶段根因调试与证据取证）
   - `code-review-and-verify`（Diff 审查 + 新鲜实测验证 + TDD 回归保护）
   - `frontend-ui-director`（设计基线、反 AI 模板味、浅/深双主题与大屏规范）
+- 新增 Gemini 直接操作实时同步（`gemini-direct`）：Gemini 网页端直接调用 `fs_write` / `fs_edit` / `fs_move` / `fs_delete` 与 `shell_run` 时，自动按工作区 2 分钟短时窗聚合并推送至侧边栏 UI，生成标准 unified `diff --git` 供逐文件红绿 Diff 展开查看与资源管理器定位，同时在 `agent_list`/`agent_status` 默认回退中保持与 Codex 任务隔离。
 
 ### Changed
 - 本机 `config.json` 的 `agents.codex.defaultSandbox` 调整为 `danger-full-access`，其余配置保持原样。

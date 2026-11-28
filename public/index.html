@@ -1343,9 +1343,10 @@
         }
       } else if (turn.file_changes) {
         const fc = turn.file_changes;
-        for (const f of fc.created || []) addOrUpdate(f, 'A');
-        for (const f of fc.modified || []) addOrUpdate(f, 'M');
-        for (const f of fc.deleted || []) addOrUpdate(f, 'D');
+        const diffMap = parsePerFileDiff(fc.diff);
+        for (const f of fc.created || []) addOrUpdate(f, 'A', diffMap.get(f) || {});
+        for (const f of fc.modified || []) addOrUpdate(f, 'M', diffMap.get(f) || {});
+        for (const f of fc.deleted || []) addOrUpdate(f, 'D', diffMap.get(f) || {});
       }
       return items;
     }
@@ -1396,12 +1397,19 @@
 
       if (item.kind === 'file_change') {
         const files = item.changes || [];
+        const firstLabel = item.title && files[0] ? `${item.title} · ${files[0].path}` : `本步改动 ${files.length} 个文件`;
+        const extraNote = item.trash
+          ? `<div class="mono" style="width:100%;font-size:11.5px;color:var(--text-subtle);margin-top:4px">已移入回收站：${esc(item.trash)}</div>`
+          : item.backup
+            ? `<div class="mono" style="width:100%;font-size:11.5px;color:var(--text-subtle);margin-top:4px">已自动备份：${esc(item.backup)}</div>`
+            : '';
         return `<div class="step-card ${open ? 'open' : ''}">
           <div class="step-summary" data-toggle-card="${esc(key)}">
-            <div class="step-left"><span class="step-caret">▶</span><span>📝 本步改动 ${files.length} 个文件</span></div>
+            <div class="step-left"><span class="step-caret">▶</span><span class="step-label">📝 ${esc(firstLabel)}</span></div>
           </div>
           <div class="step-detail" style="display:${open ? 'flex' : 'none'};flex-wrap:wrap;gap:6px">
-            ${files.map((c) => makeFilePillHtml(`${c.kind || 'edit'} · ${c.path}`, c.path, task.workspace)).join('')}
+            ${files.map((c) => makeFilePillHtml(`${c.kind || 'edit'} · ${c.path}`, String(c.path || '').split(' -> ').pop(), task.workspace)).join('')}
+            ${extraNote}
           </div>
         </div>`;
       }
@@ -1475,11 +1483,12 @@
     }
 
     function renderTurn(turn) {
+      const isDirect = turn.agent === 'gemini-direct';
       const promptText = turn.prompt || turn.prompt_preview || '';
       const isLong = promptText.length > 260 || promptText.split('\n').length > 6;
       const expanded = state.expandedPrompts.has(turn.task_id);
 
-      const userBubble = `
+      const userBubble = isDirect ? '' : `
         <div class="msg-user-wrap">
           <span class="msg-role-tag">🧭 Gemini 指令</span>
           <div class="msg-user ${isLong && !expanded ? 'clamped' : ''}">
@@ -1525,10 +1534,14 @@
         </div>`);
       }
 
+      const roleTag = isDirect
+        ? '✨ Gemini 直接操作（文件 / 命令）'
+        : `🤖 Codex (${esc(turn.model || 'default')} · ${esc(turn.reasoning_effort || 'default')})`;
+
       return `<div class="turn">
         ${userBubble}
         <div class="msg-assistant">
-          <span class="msg-role-tag">🤖 Codex (${esc(turn.model || 'default')} · ${esc(turn.reasoning_effort || 'default')})</span>
+          <span class="msg-role-tag">${roleTag}</span>
           ${segments.join('')}
           ${renderChangesSection(turn)}
         </div>
@@ -1548,12 +1561,19 @@
         state.selectedThreadKey = threads[0].key;
       }
 
+      const formatThreadTitle = (th, last) => {
+        const raw = cleanThreadTitle(th.turns[0].prompt_preview || th.turns[0].prompt) || last.task_id;
+        return last.agent === 'gemini-direct' ? `✨ ${raw}` : raw;
+      };
+
       const activeThread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey)) || threads[0];
       const activeLast = activeThread.turns[activeThread.turns.length - 1];
-      const activeTitle = cleanThreadTitle(activeThread.turns[0].prompt_preview || activeThread.turns[0].prompt) || activeLast.task_id;
+      const activeTitle = formatThreadTitle(activeThread, activeLast);
       switcherDot.className = `status-dot ${activeLast.status || 'completed'}`;
       switcherTitle.textContent = activeTitle;
-      switcherCount.textContent = `${activeThread.turns.length}轮`;
+      switcherCount.textContent = activeLast.agent === 'gemini-direct'
+        ? `${activeThread.turns.reduce((n, t) => n + (t.timeline?.length || 0), 0)}步`
+        : `${activeThread.turns.length}轮`;
 
       const q = state.switcherQuery.trim().toLowerCase();
       const filtered = q ? threads.filter((th) => {
@@ -1568,17 +1588,18 @@
 
       switcherList.innerHTML = filtered.map((th) => {
         const last = th.turns[th.turns.length - 1];
-        const title = cleanThreadTitle(th.turns[0].prompt_preview || th.turns[0].prompt) || last.task_id;
+        const title = formatThreadTitle(th, last);
         const isCurrent = th.key === activeThread.key;
         const wsFolder = splitFilePath(last.workspace).base || last.workspace;
         const stText = last.status === 'running' ? '运行中' : last.status === 'completed' ? '已完成' : last.status;
+        const modelText = last.agent === 'gemini-direct' ? 'Gemini 直连' : `${last.model || 'default'} · ${last.reasoning_effort || 'default'}`;
         return `<button type="button" class="thread-opt ${isCurrent ? 'active' : ''}" data-select-thread="${esc(th.key)}">
           <div class="thread-opt-top">
             <span class="thread-opt-title">${esc(title)}</span>
             <span class="pill ${esc(last.status)}">${esc(stText)}</span>
           </div>
           <div class="thread-opt-meta">
-            <span class="mono">${esc(last.model || 'default')} · ${esc(last.reasoning_effort || 'default')}</span>
+            <span class="mono">${esc(modelText)}</span>
             <span>${th.turns.length} 轮</span>
             <span>${esc(formatRelativeTime(last.started_at))}</span>
             <span class="mono" style="opacity:0.8">${esc(wsFolder)}</span>
@@ -1615,7 +1636,7 @@
 
       metaBar.innerHTML = `
         <span class="pill ${esc(last.status)}">${last.status === 'running' ? '<span class="pulse"></span>运行中' : esc(last.status)}</span>
-        <span class="pill mono">${esc(last.model || 'default')}</span>
+        <span class="pill mono">${last.agent === 'gemini-direct' ? '✨ Gemini 直连' : esc(last.model || 'default')}</span>
         ${last.reasoning_effort ? `<span class="pill">${esc(last.reasoning_effort)}</span>` : ''}
         <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
         ${totalTokens.input_tokens ? `<span class="mono">${formatTokens(totalTokens)}</span>` : ''}
