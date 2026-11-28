@@ -67,6 +67,7 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   }, reg, cfg);
   assert.equal(init.status, 200);
   assert.equal(init.body.result.serverInfo.name, 'gemini-bridge');
+  assert.match(init.body.result.instructions, /agent_run/);
 
   const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, reg, cfg);
   const names = list.body.result.tools.map((t) => t.name);
