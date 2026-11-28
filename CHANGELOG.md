@@ -4,6 +4,13 @@ All notable changes to `gemini-bridge` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/).
 
+## [0.1.1] - 2026-11-28
+
+### Added
+- 新增 Windows 开机自启与 5 分钟轻量保活机制：`watchdog.ps1` + `%LOCALAPPDATA%\gemini-bridge\{launch-server.vbs,run-watchdog.vbs}` + 计划任务 `gemini-bridge` 与 `gemini-bridge-watchdog`。
+- 更新 `start-gemini-bridge.cmd` / `stop-gemini-bridge.cmd` 支持 `.gemini-bridge/PAUSED` 暂停标记与计划任务启停联动。
+- 更新 `CONNECTOR-BRIEF.md` 为「先通读对齐 → 确认后派 Codex → 验收与汇报」三段式协作流程。
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

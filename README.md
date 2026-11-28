@@ -105,10 +105,11 @@ gemini-bridge/
    ```powershell
    npm test
    ```
-2. **启停与查看凭据**：
-   - 启动：双击 `start-gemini-bridge.cmd`（或前台运行 `node server.mjs`）
-   - 停止：双击 `stop-gemini-bridge.cmd`
-   - 查看接入凭据：双击 `show-credentials.cmd`
+2. **启停与开机自启（Windows 计划任务）**：
+   - 已注册无窗口计划任务 `gemini-bridge`（登录自启，常驻内存约 50~60 MB）与 `gemini-bridge-watchdog`（每 5 分钟检查一次 `/health`，挂掉自动拉起，平时零内存常驻）。
+   - 手动启动 / 清除暂停：`start-gemini-bridge.cmd`
+   - 手动停止并暂停保活：`stop-gemini-bridge.cmd`（会写入 `.gemini-bridge/PAUSED`）
+   - 查看接入凭据：`show-credentials.cmd`
    - 健康检查：`Invoke-RestMethod http://127.0.0.1:8788/health`
 3. **扩展其他 Agent**：
    - 在 `lib/agents.mjs` 的 `ADAPTERS` 对象中新增适配器（实现 `inspect` 与 `buildCommand`），即可通过同一套 `agent_*` 工具调度 `claude`、`opencode` 等其他本地 CLI Agent。
