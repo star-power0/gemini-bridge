@@ -10,7 +10,7 @@ import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { loadConfig, safeResolve, HttpError } from '../lib/config.mjs';
+import { loadConfig, safeResolve, resolveRevealTarget, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
 import { buildCodexArgs } from '../lib/agents.mjs';
@@ -24,6 +24,25 @@ test('safeResolve enforces allowedRoots and sensitive file deny rules', () => {
   assert.throws(() => safeResolve('A:\\ClaudeWorkspace\\.env', cfg), HttpError);
   assert.throws(() => safeResolve('A:\\ClaudeWorkspace\\gemini-bridge\\config.json', cfg), HttpError);
   assert.throws(() => safeResolve('A:\\ClaudeWorkspace\\gemini-bridge\\.gemini-bridge\\auth-state.json', cfg), HttpError);
+});
+
+test('resolveRevealTarget normalizes Windows line links, workspace relatives, and rejects outside allowedRoots', () => {
+  const cfg = loadConfig({ force: true });
+  const r1 = resolveRevealTarget('/A:/ClaudeWorkspace/gemini-bridge/lib/agents.mjs:358', null, cfg);
+  assert.match(r1.target.toLowerCase(), /gemini-bridge\\lib\\agents\.mjs$/);
+  assert.equal(r1.exactExists, true);
+  assert.equal(r1.isDirectory, false);
+
+  const r2 = resolveRevealTarget('package.json:10:2', 'A:\\ClaudeWorkspace\\gemini-bridge', cfg);
+  assert.match(r2.target.toLowerCase(), /gemini-bridge\\package\.json$/);
+  assert.equal(r2.exactExists, true);
+
+  const r3 = resolveRevealTarget('does-not-exist-123.txt', 'A:\\ClaudeWorkspace\\gemini-bridge', cfg);
+  assert.match(r3.target.toLowerCase(), /gemini-bridge$/);
+  assert.equal(r3.exactExists, false);
+  assert.equal(r3.isDirectory, true);
+
+  assert.throws(() => resolveRevealTarget('C:\\Windows\\System32\\notepad.exe', null, cfg), HttpError);
 });
 
 test('fs tools support write, backup, edit, search, glob, and soft-delete', async () => {

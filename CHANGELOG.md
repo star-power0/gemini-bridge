@@ -10,9 +10,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 - `danger-full-access` 在 `codex exec` 与 `codex exec resume` 中统一透传 `--dangerously-bypass-approvals-and-sandbox`，新任务不再使用 `-s danger-full-access`。
 - `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
 
+### Added
+- 新增仅限本机访问的 `POST /api/open-in-explorer` 接口与 `resolveRevealTarget` 校验逻辑（`lib/config.mjs` / `server.mjs`），支持在校验 `allowedRoots` 后通过系统资源管理器精确高亮选中本地文件（文件已删时自动回退至所在目录）。
+
 ### Changed
 - 本机 `config.json` 的 `agents.codex.defaultSandbox` 调整为 `danger-full-access`，其余配置保持原样。
 - 重构侧边栏监控界面（`public/index.html`）为 Agent 对话流布局：按 `session_id` 聚合多轮对话，支持完整 Markdown 渲染（标题、加粗、行内/块级代码、多级缩进列表、表格、可点击链接），默认折叠思考过程与终端命令为单行紧凑胶囊，并将改动文件列表与红绿 Git Diff 统一收纳到每轮底部折叠栏，同时压缩顶部状态栏。
+- 全面升级侧边栏 UI 交互与视觉体验（`public/index.html`）：
+  - 用自定义气泡搜索弹窗替换原生 `<select>` 会话选择器（自动清理 Markdown 噪点标题并展示状态/模型/轮数/相对时间）。
+  - 底部「本轮改动文件」按 `diff --git` 逐文件独立拆分，支持每行状态徽章、增删行数统计、单独展开/收起单文件 Diff、悬停操作按钮。
+  - 正文中的本地文件链接与文件路径胶囊化，支持左键快捷菜单与右键「在资源管理器中打开」「复制路径」「复制路径:行号」，网页外链统一新标签页打开（带 `↗` 标记）。
+  - 默认正文字号微调为 `15px` 并提供顶部 `A-` / `A+` 实时可调字号开关（持久化至 `localStorage`）。
 
 ## [0.2.0] - 2026-11-28
 

@@ -6,49 +6,62 @@
   <title>Gemini Bridge · Codex</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #ffffff;
+      --font-size: 15px;
+      --bg: #f6f7fb;
       --surface: #ffffff;
-      --surface-soft: #f4f6fa;
-      --surface-hover: #eaeff7;
-      --user-bubble: #eff4fb;
-      --user-border: #dce7f7;
-      --border: #e5e9f2;
-      --text: #1f2329;
-      --text-muted: #4e5969;
-      --text-subtle: #86909c;
+      --surface-elevated: #ffffff;
+      --surface-soft: #f1f4f9;
+      --surface-hover: #e7ecf5;
+      --user-bubble: #edf3ff;
+      --user-border: #d5e3ff;
+      --border: #e3e8f0;
+      --border-strong: #cfd7e6;
+      --text: #181c24;
+      --text-muted: #4b5565;
+      --text-subtle: #7c8798;
       --accent: #2563eb;
-      --think-bg: #f6f4ff;
-      --think-border: #e3dcff;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --think-bg: #f5f3ff;
+      --think-border: #e2dbff;
       --think-text: #5b21b6;
       --ok-text: #059669;
-      --ok-bg: #ecfdf5;
+      --ok-bg: #e8fbf3;
       --err-text: #dc2626;
-      --err-bg: #fef2f2;
+      --err-bg: #fef0f0;
       --run-text: #d97706;
-      --run-bg: #fffbeb;
-      --term-bg: #111827;
-      --term-text: #e5e7eb;
-      --code-bg: #f1f5f9;
+      --run-bg: #fef7e6;
+      --term-bg: #0f172a;
+      --term-text: #e2e8f0;
+      --code-bg: #eef2f7;
       --code-text: #0f172a;
+      --pill-file-bg: #eef4ff;
+      --pill-file-border: #cfe0ff;
+      --pill-file-text: #1d4ed8;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+      --glass: rgba(255, 255, 255, 0.88);
     }
 
     html[data-theme="dark"] {
-      --bg: #0f172a;
+      --bg: #0b1120;
       --surface: #111827;
-      --surface-soft: #1e293b;
-      --surface-hover: #283548;
-      --user-bubble: #1b2840;
-      --user-border: #2a3f63;
-      --border: #243044;
+      --surface-elevated: #172033;
+      --surface-soft: #1a2438;
+      --surface-hover: #24314a;
+      --user-bubble: #192844;
+      --user-border: #2a4068;
+      --border: #222e44;
+      --border-strong: #32425e;
       --text: #f1f5f9;
       --text-muted: #cbd5e1;
-      --text-subtle: #94a3b8;
+      --text-subtle: #8fa0b8;
       --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
       --think-bg: rgba(139, 92, 246, 0.12);
-      --think-border: rgba(139, 92, 246, 0.3);
+      --think-border: rgba(139, 92, 246, 0.28);
       --think-text: #c4b5fd;
       --ok-text: #34d399;
       --ok-bg: rgba(16, 185, 129, 0.14);
@@ -60,33 +73,39 @@
       --term-text: #e2e8f0;
       --code-bg: #1e293b;
       --code-text: #e2e8f0;
+      --pill-file-bg: rgba(59, 130, 246, 0.14);
+      --pill-file-border: rgba(96, 165, 250, 0.30);
+      --pill-file-text: #93c5fd;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.50), 0 2px 10px rgba(0, 0, 0, 0.35);
+      --glass: rgba(17, 24, 39, 0.88);
     }
 
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      font-family: 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 14px;
-      line-height: 1.65;
+      font-size: var(--font-size);
+      line-height: 1.68;
       -webkit-font-smoothing: antialiased;
     }
     code, pre, .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
 
-    /* Sticky compact topbar */
+    /* Sticky glass topbar */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: var(--surface);
+      z-index: 40;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 8px 12px;
+      padding: 10px 12px 9px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
     .topbar-row {
       display: flex;
@@ -99,17 +118,24 @@
       align-items: center;
       gap: 7px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: calc(var(--font-size) * 0.96);
+      letter-spacing: -0.01em;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .conn-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
       flex-shrink: 0;
     }
-    .conn-dot.offline { background: #ef4444; }
+    .conn-dot.offline {
+      background: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+    }
+
     .controls {
       display: flex;
       align-items: center;
@@ -118,51 +144,226 @@
       flex: 1;
       justify-content: flex-end;
     }
-    select.thread-select {
-      max-width: 220px;
-      min-width: 100px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
-      font-size: 12px;
-      font-family: inherit;
-      cursor: pointer;
-    }
-    .icon-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .icon-btn:hover { background: var(--surface-hover); }
 
-    .meta-bar {
+    /* Custom thread switcher */
+    .switcher {
+      position: relative;
+      min-width: 0;
+      flex: 1;
+      max-width: 245px;
+    }
+    .switcher-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .switcher-btn:hover, .switcher.open .switcher-btn {
+      border-color: var(--accent);
+      background: var(--surface-elevated);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-dot.completed { background: var(--ok-text); }
+    .status-dot.running { background: var(--run-text); animation: pulse 1.2s ease-in-out infinite; }
+    .status-dot.failed, .status-dot.stopped, .status-dot.interrupted { background: var(--err-text); }
+    .switcher-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+    .switcher-count {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-subtle);
+      background: var(--surface-soft);
+      padding: 0 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .switcher-caret {
+      width: 14px;
+      height: 14px;
+      color: var(--text-subtle);
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+    .switcher.open .switcher-caret { transform: rotate(180deg); }
+
+    .switcher-popover {
+      display: none;
+      position: fixed;
+      top: 48px;
+      right: 12px;
+      width: min(372px, calc(100vw - 24px));
+      max-height: min(440px, 72vh);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      z-index: 90;
+      overflow: hidden;
+      flex-direction: column;
+    }
+    .switcher.open .switcher-popover { display: flex; }
+    .switcher-search-wrap {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .switcher-search {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .switcher-search:focus { border-color: var(--accent); }
+    .switcher-list {
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .thread-opt {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .thread-opt:hover { background: var(--surface-soft); }
+    .thread-opt.active {
+      background: var(--accent-soft);
+      border-color: rgba(37, 99, 235, 0.28);
+    }
+    .thread-opt-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .thread-opt-title {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .thread-opt-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    /* Compact font zoom + theme controls */
+    .font-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+    .font-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .font-btn:hover { background: var(--surface-hover); color: var(--text); }
+    .font-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-subtle);
+      padding: 0 3px;
+      min-width: 22px;
+      text-align: center;
+      user-select: none;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 9px;
+      padding: 5px 8px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+    /* Compact single meta bar */
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
       font-size: 11.5px;
       color: var(--text-subtle);
     }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       padding: 1px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       background: var(--surface-soft);
       color: var(--text-muted);
+      border: 1px solid var(--border);
     }
-    .pill.running { background: var(--run-bg); color: var(--run-text); }
-    .pill.completed { background: var(--ok-bg); color: var(--ok-text); }
-    .pill.failed, .pill.stopped, .pill.interrupted { background: var(--err-bg); color: var(--err-text); }
+    .pill.running { background: var(--run-bg); color: var(--run-text); border-color: transparent; }
+    .pill.completed { background: var(--ok-bg); color: var(--ok-text); border-color: transparent; }
+    .pill.failed, .pill.stopped, .pill.interrupted { background: var(--err-bg); color: var(--err-text); border-color: transparent; }
     .pulse {
       width: 6px;
       height: 6px;
@@ -174,19 +375,21 @@
 
     /* Conversation feed */
     .feed {
-      max-width: 880px;
+      max-width: 900px;
       margin: 0 auto;
-      padding: 14px 14px 28px;
+      padding: 14px 12px 36px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 20px;
     }
-
-    /* Turn wrapper */
     .turn {
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+    .turn + .turn {
+      padding-top: 16px;
+      border-top: 1px dashed var(--border-strong);
     }
 
     /* User / Gemini dispatch bubble */
@@ -197,7 +400,7 @@
       gap: 4px;
     }
     .msg-role-tag {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-subtle);
       display: inline-flex;
@@ -205,18 +408,20 @@
       gap: 5px;
     }
     .msg-user {
-      max-width: 92%;
+      max-width: 94%;
       background: var(--user-bubble);
       border: 1px solid var(--user-border);
-      border-radius: 14px 14px 4px 14px;
-      padding: 10px 14px;
-      font-size: 13.5px;
+      border-radius: 15px 15px 4px 15px;
+      padding: 11px 14px;
+      font-size: calc(var(--font-size) * 0.96);
       color: var(--text);
+      box-shadow: var(--shadow-sm);
     }
     .msg-user.clamped .md-content {
-      max-height: 150px;
+      max-height: 155px;
       overflow: hidden;
       mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
     }
     .expand-link {
       background: none;
@@ -224,18 +429,28 @@
       color: var(--accent);
       font-size: 12px;
       font-weight: 600;
-      padding: 4px 0 0;
+      padding: 5px 0 0;
       cursor: pointer;
+      font-family: inherit;
     }
+    .expand-link:hover { text-decoration: underline; }
 
     /* Assistant / Codex stream */
     .msg-assistant {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
+    }
+    .assistant-prose {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
     }
 
-    /* Collapsible compact step pills (thinking / commands / file_change / mcp) */
+    /* Collapsible compact step pills */
     .step-group {
       display: flex;
       flex-direction: column;
@@ -243,9 +458,10 @@
     }
     .step-card {
       border: 1px solid var(--border);
-      border-radius: 9px;
-      background: var(--surface-soft);
+      border-radius: 10px;
+      background: var(--surface);
       overflow: hidden;
+      box-shadow: var(--shadow-sm);
     }
     .step-card.thinking {
       background: var(--think-bg);
@@ -256,17 +472,19 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
+      padding: 7px 11px;
+      font-size: calc(var(--font-size) * 0.85);
       color: var(--text-muted);
       cursor: pointer;
       user-select: none;
+      transition: background 0.12s ease;
     }
     .step-summary:hover { background: var(--surface-hover); }
+    .step-card.thinking .step-summary:hover { background: rgba(139, 92, 246, 0.10); }
     .step-left {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       min-width: 0;
       flex: 1;
     }
@@ -286,8 +504,8 @@
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 5px;
+      padding: 1px 7px;
+      border-radius: 999px;
       flex-shrink: 0;
     }
     .badge-ok { color: var(--ok-text); background: var(--ok-bg); }
@@ -296,10 +514,10 @@
 
     .step-detail {
       display: none;
-      padding: 8px 10px 10px;
+      padding: 9px 11px 11px;
       border-top: 1px solid var(--border);
-      background: var(--surface);
-      font-size: 13px;
+      background: var(--surface-soft);
+      font-size: calc(var(--font-size) * 0.90);
     }
     .step-card.thinking .step-detail {
       background: transparent;
@@ -309,13 +527,13 @@
     .step-card.open .step-detail { display: block; }
 
     .term-pre {
-      margin: 6px 0 0;
+      margin: 7px 0 0;
       padding: 9px 11px;
       border-radius: 8px;
       background: var(--term-bg);
       color: var(--term-text);
-      font-size: 11.5px;
-      line-height: 1.45;
+      font-size: calc(var(--font-size) * 0.80);
+      line-height: 1.5;
       max-height: 260px;
       overflow: auto;
       white-space: pre-wrap;
@@ -323,18 +541,13 @@
     }
     .cmd-full {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
+      font-size: calc(var(--font-size) * 0.80);
       color: var(--text-muted);
       word-break: break-all;
-      background: var(--surface-soft);
-      padding: 6px 8px;
-      border-radius: 6px;
-    }
-
-    /* Codex natural prose response */
-    .assistant-prose {
-      padding: 2px 2px;
-      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 9px;
+      border-radius: 7px;
     }
 
     /* Full Markdown typography */
@@ -344,46 +557,44 @@
     .md-content h1, .md-content h2, .md-content h3, .md-content h4 {
       margin: 14px 0 6px;
       font-weight: 700;
-      line-height: 1.35;
+      line-height: 1.38;
       color: var(--text);
     }
-    .md-content h1 { font-size: 17px; }
-    .md-content h2 { font-size: 15.5px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-    .md-content h3 { font-size: 14.5px; }
-    .md-content h4 { font-size: 14px; }
+    .md-content h1 { font-size: calc(var(--font-size) * 1.18); }
+    .md-content h2 { font-size: calc(var(--font-size) * 1.08); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .md-content h3 { font-size: calc(var(--font-size) * 1.02); }
+    .md-content h4 { font-size: var(--font-size); }
     .md-content p { margin: 0 0 8px; }
     .md-content ul, .md-content ol {
       margin: 4px 0 10px;
       padding-left: 20px;
     }
-    .md-content li { margin: 3px 0; }
-    .md-content li > ul, .md-content li > ol {
-      margin: 3px 0 3px;
-    }
+    .md-content li { margin: 4px 0; }
+    .md-content li > ul, .md-content li > ol { margin: 3px 0; }
     .md-content blockquote {
       margin: 8px 0;
       padding: 6px 12px;
       border-left: 3px solid var(--accent);
       background: var(--surface-soft);
-      border-radius: 0 6px 6px 0;
+      border-radius: 0 7px 7px 0;
       color: var(--text-muted);
     }
     .md-content code {
       background: var(--code-bg);
       color: var(--code-text);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 12.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: calc(var(--font-size) * 0.86);
     }
     .md-content pre {
       margin: 8px 0;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       background: var(--term-bg);
       color: var(--term-text);
       overflow-x: auto;
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: calc(var(--font-size) * 0.82);
+      line-height: 1.48;
     }
     .md-content pre code {
       background: transparent;
@@ -395,78 +606,287 @@
       width: 100%;
       border-collapse: collapse;
       margin: 8px 0;
-      font-size: 12.5px;
+      font-size: calc(var(--font-size) * 0.88);
     }
     .md-content th, .md-content td {
       border: 1px solid var(--border);
-      padding: 5px 8px;
+      padding: 6px 8px;
       text-align: left;
     }
     .md-content th { background: var(--surface-soft); font-weight: 600; }
 
-    /* Bottom changed files & diff footer */
-    .changes-footer {
-      margin-top: 4px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--surface-soft);
-      overflow: hidden;
+    /* External web links & interactive local file pills */
+    .ext-link {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(37, 99, 235, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
     }
-    .changes-head {
+    .ext-link:hover {
+      border-bottom-style: solid;
+      text-decoration: none;
+    }
+    .ext-arrow {
+      font-size: 0.78em;
+      opacity: 0.8;
+    }
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      margin: 0 1px;
+      border-radius: 6px;
+      border: 1px solid var(--pill-file-border);
+      background: var(--pill-file-bg);
+      color: var(--pill-file-text);
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: calc(var(--font-size) * 0.84);
+      line-height: 1.45;
+      cursor: pointer;
+      vertical-align: baseline;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .file-pill:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .file-pill-line {
+      opacity: 0.72;
+      font-size: 0.9em;
+    }
+
+    /* Per-file changed files & diff section (always at bottom of turn) */
+    .changes-section {
+      margin-top: 2px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .changes-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding: 8px 12px;
-      font-size: 12.5px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-size: calc(var(--font-size) * 0.86);
       font-weight: 600;
-      cursor: pointer;
-      user-select: none;
+      color: var(--text);
     }
-    .changes-head:hover { background: var(--surface-hover); }
-    .changes-body {
-      display: none;
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .changes-footer.open .changes-body { display: block; }
-    .file-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .chip {
+    .changes-top-stats {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 11.5px;
+      gap: 8px;
       font-family: 'JetBrains Mono', monospace;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
     }
-    .kind-add { color: var(--ok-text); font-weight: 700; }
-    .kind-delete { color: var(--err-text); font-weight: 700; }
-    .kind-edit, .kind-mod { color: var(--accent); font-weight: 700; }
+    .stat-add { color: var(--ok-text); }
+    .stat-del { color: var(--err-text); }
 
+    .file-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .file-item + .file-item {
+      border-top: 1px solid var(--border);
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+      user-select: none;
+    }
+    .file-row:hover {
+      background: var(--surface-soft);
+    }
+    .file-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .file-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .file-badge.M { background: var(--accent-soft); color: var(--accent); }
+    .file-badge.A, .file-badge.U { background: var(--ok-bg); color: var(--ok-text); }
+    .file-badge.D { background: var(--err-bg); color: var(--err-text); }
+    .file-badge.R { background: var(--run-bg); color: var(--run-text); }
+
+    .file-name-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .file-base {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: calc(var(--font-size) * 0.85);
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .file-dir {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: calc(var(--font-size) * 0.78);
+      color: var(--text-subtle);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      direction: rtl;
+      text-align: left;
+    }
+    .file-row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .file-delta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      display: inline-flex;
+      gap: 4px;
+    }
+    .row-action-btn {
+      opacity: 0.55;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 3px 5px;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      transition: opacity 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .file-row:hover .row-action-btn { opacity: 1; }
+    .row-action-btn:hover {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--accent);
+    }
+    .file-caret {
+      font-size: 10px;
+      color: var(--text-subtle);
+      transition: transform 0.15s ease;
+    }
+    .file-item.open .file-caret { transform: rotate(90deg); }
+
+    .file-diff-wrap {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: var(--term-bg);
+    }
+    .file-item.open .file-diff-wrap { display: block; }
     .diff-pre {
       margin: 0;
-      padding: 10px;
-      border-radius: 8px;
-      background: var(--term-bg);
+      padding: 10px 11px;
       color: #cbd5e1;
-      font-size: 11.5px;
-      line-height: 1.45;
-      max-height: 340px;
+      font-size: calc(var(--font-size) * 0.78);
+      line-height: 1.48;
+      max-height: 360px;
       overflow: auto;
       white-space: pre;
+    }
+    .diff-empty-note {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-subtle);
+      background: var(--surface-soft);
     }
     .diff-add { color: #4ade80; display: block; background: rgba(34, 197, 94, 0.12); }
     .diff-del { color: #f87171; display: block; background: rgba(239, 68, 68, 0.12); }
     .diff-hunk { color: #60a5fa; display: block; }
+
+    /* Right-click / file action context menu */
+    .ctx-menu {
+      display: none;
+      position: fixed;
+      z-index: 120;
+      min-width: 196px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 5px;
+      box-shadow: var(--shadow-lg);
+    }
+    .ctx-menu.show { display: block; }
+    .ctx-path-head {
+      padding: 5px 9px 6px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-subtle);
+      word-break: break-all;
+    }
+    .ctx-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctx-item:hover { background: var(--accent-soft); color: var(--accent); }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 150;
+      background: #111827;
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
 
     .empty-state {
       text-align: center;
@@ -484,8 +904,26 @@
         <span>Codex 对话流</span>
       </div>
       <div class="controls">
-        <select id="threadSelect" class="thread-select" aria-label="切换会话"></select>
-        <button id="themeBtn" class="icon-btn" title="切换浅/深色">🌙</button>
+        <div id="switcher" class="switcher">
+          <button id="switcherBtn" class="switcher-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span id="switcherDot" class="status-dot completed"></span>
+            <span id="switcherTitle" class="switcher-title">暂无会话</span>
+            <span id="switcherCount" class="switcher-count">0轮</span>
+            <svg class="switcher-caret" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+          </button>
+          <div id="switcherPopover" class="switcher-popover" role="listbox">
+            <div class="switcher-search-wrap">
+              <input id="switcherSearch" class="switcher-search" type="search" placeholder="搜索会话内容、模型或工作区…" autocomplete="off" />
+            </div>
+            <div id="switcherList" class="switcher-list"></div>
+          </div>
+        </div>
+        <div class="font-group" title="调整阅读字号">
+          <button id="fontDecBtn" class="font-btn" type="button" aria-label="减小字号">A-</button>
+          <span id="fontVal" class="font-val">15</span>
+          <button id="fontIncBtn" class="font-btn" type="button" aria-label="增大字号">A+</button>
+        </div>
+        <button id="themeBtn" class="icon-btn" type="button" title="切换浅/深色">🌙</button>
       </div>
     </div>
     <div id="metaBar" class="meta-bar"></div>
@@ -493,22 +931,53 @@
 
   <main id="app" class="feed"></main>
 
+  <div id="ctxMenu" class="ctx-menu" role="menu"></div>
+  <div id="toast" class="toast"></div>
+
   <script>
     const htmlEl = document.documentElement;
     const themeBtn = document.getElementById('themeBtn');
+    const fontDecBtn = document.getElementById('fontDecBtn');
+    const fontIncBtn = document.getElementById('fontIncBtn');
+    const fontValEl = document.getElementById('fontVal');
     const connDot = document.getElementById('connDot');
-    const threadSelect = document.getElementById('threadSelect');
+    const switcherEl = document.getElementById('switcher');
+    const switcherBtn = document.getElementById('switcherBtn');
+    const switcherDot = document.getElementById('switcherDot');
+    const switcherTitle = document.getElementById('switcherTitle');
+    const switcherCount = document.getElementById('switcherCount');
+    const switcherSearch = document.getElementById('switcherSearch');
+    const switcherList = document.getElementById('switcherList');
     const metaBar = document.getElementById('metaBar');
     const appEl = document.getElementById('app');
+    const ctxMenu = document.getElementById('ctxMenu');
+    const toastEl = document.getElementById('toast');
 
-    setTheme(localStorage.getItem('gb_theme') || 'light');
-    themeBtn.addEventListener('click', () => setTheme(htmlEl.dataset.theme === 'dark' ? 'light' : 'dark'));
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
 
     function setTheme(theme) {
       htmlEl.dataset.theme = theme;
       localStorage.setItem('gb_theme', theme);
       themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
     }
+    setTheme(localStorage.getItem('gb_theme') || 'light');
+    themeBtn.addEventListener('click', () => setTheme(htmlEl.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+    function setFontSize(px) {
+      const clamped = Math.max(12, Math.min(20, Number(px) || 15));
+      htmlEl.style.setProperty('--font-size', `${clamped}px`);
+      fontValEl.textContent = String(clamped);
+      localStorage.setItem('gb_font_size', String(clamped));
+    }
+    setFontSize(localStorage.getItem('gb_font_size') || 15);
+    fontDecBtn.addEventListener('click', () => setFontSize(Number(fontValEl.textContent) - 1));
+    fontIncBtn.addEventListener('click', () => setFontSize(Number(fontValEl.textContent) + 1));
 
     const state = {
       tasks: [],
@@ -516,6 +985,7 @@
       selectedThreadKey: new URLSearchParams(location.search).get('task') || null,
       openItems: new Set(),
       expandedPrompts: new Set(),
+      switcherQuery: '',
     };
 
     function esc(s) {
@@ -526,10 +996,31 @@
         .replace(/"/g, '&quot;');
     }
 
+    function cleanThreadTitle(raw) {
+      return String(raw || '')
+        .replace(/`+/g, '')
+        .replace(/\*\*|__/g, '')
+        .replace(/^#+\s*/gm, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     function formatDuration(ms) {
       if (ms == null) return '-';
       const s = Math.floor(ms / 1000);
       return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return '';
+      const diff = Math.max(0, Date.now() - ts);
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return '刚刚';
+      if (mins < 60) return `${mins}分钟前`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}小时前`;
+      return new Date(ts).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
     }
 
     function formatTokens(u) {
@@ -538,35 +1029,76 @@
       return `${fmt(u.input_tokens || 0)} in / ${fmt(u.output_tokens || 0)} out`;
     }
 
-    /** Format inline Markdown: links, bare URLs, inline code, bold, italic. */
-    function renderInlineMd(rawText) {
-      const codeSpans = [];
-      let s = String(rawText).replace(/`([^`\n]+)`/g, (_, code) => {
-        const idx = codeSpans.length;
-        codeSpans.push(`<code>${esc(code)}</code>`);
-        return `\x00CODE${idx}\x00`;
+    function stripLineCol(rawPath) {
+      return String(rawPath || '').replace(/:(\d+)(:\d+)?$/, '');
+    }
+
+    function splitFilePath(p) {
+      const norm = String(p || '').replace(/\\/g, '/');
+      const idx = norm.lastIndexOf('/');
+      if (idx < 0) return { base: norm, dir: '' };
+      return { base: norm.slice(idx + 1), dir: norm.slice(0, idx) };
+    }
+
+    function isLikelyLocalFileTarget(href) {
+      if (!href || /^https?:\/\//i.test(href) || /^mailto:/i.test(href)) return false;
+      return /^(\/?[A-Za-z]:[\\/]|file:\/\/|\.{0,2}\/|[\w.-]+\/[\w./-]+|[\w.-]+\.(mjs|js|ts|tsx|jsx|json|html|css|md|py|ps1|cmd|bat|yml|yaml|toml|txt|sh)$)/i.test(href);
+    }
+
+    function isLikelyCodeFilePath(code) {
+      const cleaned = stripLineCol(String(code || '').trim());
+      if (!cleaned || /\s/.test(cleaned)) return false;
+      return /^(\/?[A-Za-z]:[\\/]|[\w.-]+[\\/][\w./\\-]+|[\w.-]+\.(mjs|js|ts|tsx|jsx|json|html|css|md|py|ps1|cmd|bat|yml|yaml|toml))$/i.test(cleaned);
+    }
+
+    function makeFilePillHtml(label, targetPath, workspace) {
+      const m = /:(\d+(?::\d+)?)$/.exec(String(targetPath || ''));
+      const lineSuffix = m ? `:${m[1]}` : '';
+      return `<button type="button" class="file-pill" data-file-path="${esc(targetPath)}" data-workspace="${esc(workspace || '')}" title="左键菜单 / 右键在资源管理器中打开：${esc(targetPath)}"><span>📄</span><span>${esc(label)}</span>${lineSuffix && !String(label).includes(lineSuffix) ? `<span class="file-pill-line">${esc(lineSuffix)}</span>` : ''}</button>`;
+    }
+
+    /** Format inline Markdown: web links (new tab), local file links/paths (interactive pills), inline code, bold, italic. */
+    function renderInlineMd(rawText, workspace = '') {
+      const tokens = [];
+      const pushTok = (html) => {
+        const idx = tokens.length;
+        tokens.push(html);
+        return `\x00TOK${idx}\x00`;
+      };
+
+      let s = String(rawText);
+
+      // Markdown links: [label](url) -> external web link or interactive local file pill.
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
+        if (/^https?:\/\//i.test(url)) {
+          return pushTok(`<a class="ext-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}<span class="ext-arrow">↗</span></a>`);
+        }
+        if (isLikelyLocalFileTarget(url)) {
+          return pushTok(makeFilePillHtml(label, url, workspace));
+        }
+        return `${esc(label)} (${esc(url)})`;
       });
 
-      const links = [];
-      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
-        const idx = links.length;
-        links.push(`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`);
-        return `\x00LINK${idx}\x00`;
+      // Inline code spans; file-like spans become interactive local file pills.
+      s = s.replace(/`([^`\n]+)`/g, (_, code) => {
+        if (isLikelyCodeFilePath(code)) {
+          return pushTok(makeFilePillHtml(code, code, workspace));
+        }
+        return pushTok(`<code>${esc(code)}</code>`);
       });
 
       s = esc(s);
       s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, pre, url) => {
-        return `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+        return `${pre}<a class="ext-link" href="${url}" target="_blank" rel="noopener noreferrer">${url}<span class="ext-arrow">↗</span></a>`;
       });
       s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-      s = s.replace(/\x00LINK(\d+)\x00/g, (_, i) => links[Number(i)]);
-      s = s.replace(/\x00CODE(\d+)\x00/g, (_, i) => codeSpans[Number(i)]);
+      s = s.replace(/\x00TOK(\d+)\x00/g, (_, i) => tokens[Number(i)]);
       return s;
     }
 
     /** Clean, dependency-free Markdown renderer supporting headings, nested lists, code blocks, quotes, and tables. */
-    function renderMarkdown(mdText) {
+    function renderMarkdown(mdText, workspace = '') {
       if (!mdText) return '';
       const codeBlocks = [];
       const text = String(mdText).replace(/\r\n/g, '\n').replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
@@ -577,18 +1109,17 @@
 
       const lines = text.split('\n');
       const out = [];
-      const listStack = []; // [{ tag: 'ul'|'ol', indent: number }]
+      const listStack = [];
       let paraBuf = [];
 
       const flushPara = () => {
         if (!paraBuf.length) return;
-        out.push(`<p>${paraBuf.map(renderInlineMd).join('<br>')}</p>`);
+        out.push(`<p>${paraBuf.map((l) => renderInlineMd(l, workspace)).join('<br>')}</p>`);
         paraBuf = [];
       };
       const closeListsTo = (indent) => {
         while (listStack.length && listStack[listStack.length - 1].indent > indent) {
-          const top = listStack.pop();
-          out.push(`</${top.tag}>`);
+          out.push(`</${listStack.pop().tag}>`);
         }
       };
       const closeAllLists = () => closeListsTo(-1);
@@ -616,7 +1147,7 @@
           flushPara();
           closeAllLists();
           const lvl = hMatch[1].length;
-          out.push(`<h${lvl}>${renderInlineMd(hMatch[2])}</h${lvl}>`);
+          out.push(`<h${lvl}>${renderInlineMd(hMatch[2], workspace)}</h${lvl}>`);
           continue;
         }
 
@@ -631,24 +1162,23 @@
         if (bqMatch) {
           flushPara();
           closeAllLists();
-          out.push(`<blockquote>${renderInlineMd(bqMatch[1])}</blockquote>`);
+          out.push(`<blockquote>${renderInlineMd(bqMatch[1], workspace)}</blockquote>`);
           continue;
         }
 
-        // Markdown table
         if (trimmed.startsWith('|') && lines[i + 1] && /^\|\s*[-:]+/.test(lines[i + 1].trim())) {
           flushPara();
           closeAllLists();
           const parseRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
           const headers = parseRow(trimmed);
-          i += 1; // skip separator
+          i += 1;
           const rows = [];
           while (i + 1 < lines.length && lines[i + 1].trim().startsWith('|')) {
             i += 1;
             rows.push(parseRow(lines[i]));
           }
-          const th = headers.map((h) => `<th>${renderInlineMd(h)}</th>`).join('');
-          const tb = rows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('');
+          const th = headers.map((h) => `<th>${renderInlineMd(h, workspace)}</th>`).join('');
+          const tb = rows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c, workspace)}</td>`).join('')}</tr>`).join('');
           out.push(`<table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`);
           continue;
         }
@@ -671,7 +1201,7 @@
               out.push(`<${tag}>`);
             }
           }
-          out.push(`<li>${renderInlineMd(listMatch[3])}</li>`);
+          out.push(`<li>${renderInlineMd(listMatch[3], workspace)}</li>`);
           continue;
         }
 
@@ -683,7 +1213,6 @@
       return `<div class="md-content">${out.join('')}</div>`;
     }
 
-    /** Group tasks sharing the same session_id into one multi-turn conversation thread. */
     function getThreads() {
       const map = new Map();
       const sorted = [...state.tasks].sort((a, b) => a.started_at - b.started_at);
@@ -707,8 +1236,68 @@
       return short.length > 72 ? short.slice(0, 69) + '…' : short;
     }
 
-    function renderDiffHtml(diffText) {
-      if (!diffText) return '';
+    /** Split unified git diff into per-file sections with +/- line counts. */
+    function parsePerFileDiff(diffText) {
+      const map = new Map();
+      if (!diffText) return map;
+      const chunks = String(diffText).split(/^diff --git /m).filter(Boolean);
+      for (const rawChunk of chunks) {
+        const chunk = 'diff --git ' + rawChunk;
+        const firstLine = chunk.split(/\r?\n/, 1)[0] || '';
+        const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(firstLine);
+        const filePath = (m ? m[2] : firstLine).replace(/^"|"$/g, '');
+        let adds = 0;
+        let dels = 0;
+        for (const line of chunk.split(/\r?\n/)) {
+          if (line.startsWith('+') && !line.startsWith('+++')) adds++;
+          else if (line.startsWith('-') && !line.startsWith('---')) dels++;
+        }
+        map.set(filePath, { diff: chunk, adds, dels });
+      }
+      return map;
+    }
+
+    function collectChangedFiles(turn) {
+      const items = [];
+      const seen = new Map();
+      const addOrUpdate = (path, kind, extra = {}) => {
+        const norm = String(path || '').replace(/^"|"$/g, '').replace(/\\/g, '/');
+        if (!norm) return;
+        if (seen.has(norm)) {
+          Object.assign(seen.get(norm), extra);
+        } else {
+          const rec = { path: norm, kind, adds: 0, dels: 0, diff: '', ...extra };
+          seen.set(norm, rec);
+          items.push(rec);
+        }
+      };
+
+      if (turn.git?.isGitRepo) {
+        const diffMap = parsePerFileDiff(turn.git.diff);
+        for (const line of (turn.git.status || '').split(/\r?\n/)) {
+          if (!line || line.startsWith('##')) continue;
+          const code = line.slice(0, 2).trim();
+          let file = line.slice(3).trim();
+          if (file.includes(' -> ')) file = file.split(' -> ').pop().trim();
+          const kind = code === '??' || code.includes('A') ? 'A'
+            : code.includes('D') ? 'D'
+              : code.includes('R') ? 'R' : 'M';
+          const d = diffMap.get(file);
+          addOrUpdate(file, kind, d || {});
+        }
+        for (const [file, d] of diffMap.entries()) {
+          addOrUpdate(file, 'M', d);
+        }
+      } else if (turn.file_changes) {
+        const fc = turn.file_changes;
+        for (const f of fc.created || []) addOrUpdate(f, 'A');
+        for (const f of fc.modified || []) addOrUpdate(f, 'M');
+        for (const f of fc.deleted || []) addOrUpdate(f, 'D');
+      }
+      return items;
+    }
+
+    function renderDiffLinesHtml(diffText) {
       const html = diffText.split(/\r?\n/).map((line) => {
         if (line.startsWith('+') && !line.startsWith('+++')) return `<span class="diff-add">${esc(line)}</span>`;
         if (line.startsWith('-') && !line.startsWith('---')) return `<span class="diff-del">${esc(line)}</span>`;
@@ -718,30 +1307,18 @@
       return `<pre class="diff-pre">${html}</pre>`;
     }
 
-    window.toggleCard = function (key) {
-      if (state.openItems.has(key)) state.openItems.delete(key);
-      else state.openItems.add(key);
-      render();
-    };
-
-    window.togglePrompt = function (taskId) {
-      if (state.expandedPrompts.has(taskId)) state.expandedPrompts.delete(taskId);
-      else state.expandedPrompts.add(taskId);
-      render();
-    };
-
-    function renderCollapsedItem(item, keyPrefix, idx) {
-      const key = `${keyPrefix}:${item.itemId || item.id || idx}`;
+    function renderCollapsedItem(item, task, idx) {
+      const key = `${task.task_id}:${item.itemId || item.id || idx}`;
       const open = state.openItems.has(key);
 
       if (item.kind === 'reasoning') {
-        const preview = String(item.text || '').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim().slice(0, 48);
+        const preview = cleanThreadTitle(item.text).slice(0, 52);
         return `<div class="step-card thinking ${open ? 'open' : ''}">
-          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
-            <div class="step-left"><span class="step-caret">▶</span><span>💭 思考：${esc(preview || '推理过程')}</span></div>
+          <div class="step-summary" data-toggle-card="${esc(key)}">
+            <div class="step-left"><span class="step-caret">▶</span><span class="step-label">💭 思考：${esc(preview || '推理过程')}</span></div>
             ${item.status === 'running' ? '<span class="step-badge badge-run">思考中</span>' : ''}
           </div>
-          <div class="step-detail">${renderMarkdown(item.text)}</div>
+          <div class="step-detail">${renderMarkdown(item.text, task.workspace)}</div>
         </div>`;
       }
 
@@ -749,7 +1326,7 @@
         const badgeCls = item.status === 'running' ? 'badge-run' : (item.exitCode === 0 ? 'badge-ok' : 'badge-err');
         const badgeTxt = item.status === 'running' ? '运行中' : `exit ${item.exitCode ?? '?'}`;
         return `<div class="step-card ${open ? 'open' : ''}">
-          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
+          <div class="step-summary" data-toggle-card="${esc(key)}">
             <div class="step-left"><span class="step-caret">▶</span><span class="mono step-label">💻 ${esc(summarizeCmdLabel(item.command))}</span></div>
             <span class="step-badge ${badgeCls}">${badgeTxt}</span>
           </div>
@@ -763,20 +1340,18 @@
       if (item.kind === 'file_change') {
         const files = item.changes || [];
         return `<div class="step-card ${open ? 'open' : ''}">
-          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
-            <div class="step-left"><span class="step-caret">▶</span><span>📝 改动 ${files.length} 个文件</span></div>
+          <div class="step-summary" data-toggle-card="${esc(key)}">
+            <div class="step-left"><span class="step-caret">▶</span><span>📝 本步改动 ${files.length} 个文件</span></div>
           </div>
-          <div class="step-detail">
-            <div class="file-chips">
-              ${files.map((c) => `<span class="chip"><span class="kind-${esc((c.kind || 'edit').toLowerCase())}">${esc(c.kind || 'edit')}</span>${esc(c.path)}</span>`).join('')}
-            </div>
+          <div class="step-detail" style="display:${open ? 'flex' : 'none'};flex-wrap:wrap;gap:6px">
+            ${files.map((c) => makeFilePillHtml(`${c.kind || 'edit'} · ${c.path}`, c.path, task.workspace)).join('')}
           </div>
         </div>`;
       }
 
       if (item.kind === 'mcp_tool') {
         return `<div class="step-card ${open ? 'open' : ''}">
-          <div class="step-summary" onclick="toggleCard('${esc(key)}')">
+          <div class="step-summary" data-toggle-card="${esc(key)}">
             <div class="step-left"><span class="step-caret">▶</span><span class="mono step-label">🔌 ${esc(item.title)}</span></div>
             <span class="step-badge ${item.status === 'running' ? 'badge-run' : 'badge-ok'}">${esc(item.status)}</span>
           </div>
@@ -796,6 +1371,52 @@
       return '';
     }
 
+    function renderChangesSection(turn) {
+      const files = collectChangedFiles(turn);
+      if (!files.length) return '';
+      const totalAdds = files.reduce((s, f) => s + (f.adds || 0), 0);
+      const totalDels = files.reduce((s, f) => s + (f.dels || 0), 0);
+
+      const rowsHtml = files.map((f, idx) => {
+        const key = `file:${turn.task_id}:${idx}:${f.path}`;
+        const open = state.openItems.has(key);
+        const { base, dir } = splitFilePath(f.path);
+        const hasDiff = Boolean(f.diff);
+        const diffBody = hasDiff
+          ? renderDiffLinesHtml(f.diff)
+          : `<div class="diff-empty-note">${f.kind === 'A' ? '新增或未追踪文件（暂无 git diff hunk）' : '无行级 diff 内容'}</div>`;
+
+        return `<div class="file-item ${open ? 'open' : ''}">
+          <div class="file-row" data-toggle-card="${esc(key)}" data-file-path="${esc(f.path)}" data-workspace="${esc(turn.workspace || '')}" title="点击查看 ${esc(f.path)} 的 Diff · 右键在资源管理器中打开">
+            <div class="file-row-left">
+              <span class="file-badge ${esc(f.kind)}">${esc(f.kind)}</span>
+              <div class="file-name-wrap">
+                <span class="file-base">${esc(base)}</span>
+                ${dir ? `<span class="file-dir">${esc(dir)}</span>` : ''}
+              </div>
+            </div>
+            <div class="file-row-right">
+              ${(f.adds || f.dels) ? `<span class="file-delta">${f.adds ? `<span class="stat-add">+${f.adds}</span>` : ''}${f.dels ? `<span class="stat-del">-${f.dels}</span>` : ''}</span>` : ''}
+              <button type="button" class="row-action-btn" data-reveal-path="${esc(f.path)}" data-workspace="${esc(turn.workspace || '')}" title="在资源管理器中打开">📂</button>
+              <span class="file-caret">▶</span>
+            </div>
+          </div>
+          <div class="file-diff-wrap">${diffBody}</div>
+        </div>`;
+      }).join('');
+
+      return `<section class="changes-section">
+        <div class="changes-top">
+          <span>📁 本轮改动文件 (${files.length})</span>
+          <span class="changes-top-stats">
+            ${totalAdds ? `<span class="stat-add">+${totalAdds}</span>` : ''}
+            ${totalDels ? `<span class="stat-del">-${totalDels}</span>` : ''}
+          </span>
+        </div>
+        <div class="file-list">${rowsHtml}</div>
+      </section>`;
+    }
+
     function renderTurn(turn) {
       const promptText = turn.prompt || turn.prompt_preview || '';
       const isLong = promptText.length > 260 || promptText.split('\n').length > 6;
@@ -805,12 +1426,11 @@
         <div class="msg-user-wrap">
           <span class="msg-role-tag">🧭 Gemini 指令</span>
           <div class="msg-user ${isLong && !expanded ? 'clamped' : ''}">
-            ${renderMarkdown(promptText)}
-            ${isLong ? `<button class="expand-link" onclick="togglePrompt('${esc(turn.task_id)}')">${expanded ? '收起指令' : '展开完整指令'}</button>` : ''}
+            ${renderMarkdown(promptText, turn.workspace)}
+            ${isLong ? `<button type="button" class="expand-link" data-toggle-prompt="${esc(turn.task_id)}">${expanded ? '收起指令' : '展开完整指令'}</button>` : ''}
           </div>
         </div>`;
 
-      // Interleave collapsed tool/thinking groups with natural prose message bubbles.
       const timeline = turn.timeline || [];
       const segments = [];
       let stepBuf = [];
@@ -823,17 +1443,16 @@
       timeline.forEach((item, idx) => {
         if (item.kind === 'message') {
           flushSteps();
-          segments.push(`<div class="assistant-prose">${renderMarkdown(item.text)}</div>`);
+          segments.push(`<div class="assistant-prose">${renderMarkdown(item.text, turn.workspace)}</div>`);
         } else {
-          stepBuf.push(renderCollapsedItem(item, turn.task_id, idx));
+          stepBuf.push(renderCollapsedItem(item, turn, idx));
         }
       });
       flushSteps();
 
-      // Fallback if final last_message wasn't in timeline yet.
       const hasSameFinal = timeline.some((it) => it.kind === 'message' && it.text === turn.last_message);
       if (turn.last_message && !hasSameFinal) {
-        segments.push(`<div class="assistant-prose">${renderMarkdown(turn.last_message)}</div>`);
+        segments.push(`<div class="assistant-prose">${renderMarkdown(turn.last_message, turn.workspace)}</div>`);
       }
       if (!segments.length && turn.status === 'running') {
         segments.push('<div class="assistant-prose" style="color:var(--text-subtle)">Codex 正在思考与准备执行…</div>');
@@ -842,48 +1461,11 @@
         const errKey = `stderr:${turn.task_id}`;
         const errOpen = state.openItems.has(errKey);
         segments.push(`<div class="step-card ${errOpen ? 'open' : ''}">
-          <div class="step-summary" onclick="toggleCard('${esc(errKey)}')">
+          <div class="step-summary" data-toggle-card="${esc(errKey)}">
             <div class="step-left"><span class="step-caret">▶</span><span>⚠️ 终端 Stderr 日志</span></div>
           </div>
           <div class="step-detail"><pre class="term-pre">${esc(turn.stderr)}</pre></div>
         </div>`);
-      }
-
-      // Bottom file changes / diff footer (always at the very end of the turn).
-      let footer = '';
-      const diffKey = `diff:${turn.task_id}`;
-      const diffOpen = state.openItems.has(diffKey);
-      if (turn.git?.isGitRepo && (turn.git.status || turn.git.diff)) {
-        const files = (turn.git.status || '').split(/\r?\n/).filter((l) => l && !l.startsWith('##'));
-        if (files.length || turn.git.diffStat) {
-          footer = `<div class="changes-footer ${diffOpen ? 'open' : ''}">
-            <div class="changes-head" onclick="toggleCard('${esc(diffKey)}')">
-              <span>📁 本轮文件改动（${files.length} 个文件）</span>
-              <span style="color:var(--text-subtle);font-size:11.5px">${diffOpen ? '收起 Diff ▾' : '查看 Diff ▸'}</span>
-            </div>
-            <div class="changes-body">
-              ${turn.git.diffStat ? `<div class="mono" style="font-size:11.5px;color:var(--text-subtle);margin-bottom:8px">${esc(turn.git.diffStat)}</div>` : ''}
-              ${turn.git.diff ? renderDiffHtml(turn.git.diff) : `<pre class="term-pre">${esc(turn.git.status)}</pre>`}
-            </div>
-          </div>`;
-        }
-      } else if (turn.file_changes) {
-        const fc = turn.file_changes;
-        const count = (fc.created?.length || 0) + (fc.modified?.length || 0) + (fc.deleted?.length || 0);
-        if (count > 0) {
-          const chips = [
-            ...(fc.created || []).map((f) => `<span class="chip"><span class="kind-add">+</span>${esc(f)}</span>`),
-            ...(fc.modified || []).map((f) => `<span class="chip"><span class="kind-edit">M</span>${esc(f)}</span>`),
-            ...(fc.deleted || []).map((f) => `<span class="chip"><span class="kind-delete">-</span>${esc(f)}</span>`),
-          ].join('');
-          footer = `<div class="changes-footer ${diffOpen ? 'open' : ''}">
-            <div class="changes-head" onclick="toggleCard('${esc(diffKey)}')">
-              <span>📁 本轮改动 ${count} 个文件</span>
-              <span style="color:var(--text-subtle);font-size:11.5px">${diffOpen ? '收起 ▾' : '展开 ▸'}</span>
-            </div>
-            <div class="changes-body"><div class="file-chips">${chips}</div></div>
-          </div>`;
-        }
       }
 
       return `<div class="turn">
@@ -891,42 +1473,73 @@
         <div class="msg-assistant">
           <span class="msg-role-tag">🤖 Codex (${esc(turn.model || 'default')} · ${esc(turn.reasoning_effort || 'default')})</span>
           ${segments.join('')}
-          ${footer}
+          ${renderChangesSection(turn)}
         </div>
       </div>`;
     }
 
-    function renderThreadSelector(threads) {
+    function renderSwitcher(threads) {
       if (!threads.length) {
-        threadSelect.innerHTML = '<option value="">暂无会话</option>';
+        switcherDot.className = 'status-dot completed';
+        switcherTitle.textContent = '暂无会话';
+        switcherCount.textContent = '0轮';
+        switcherList.innerHTML = '<div style="padding:18px;text-align:center;font-size:12.5px;color:var(--text-subtle)">等待首次任务…</div>';
         return;
       }
+
       if (!state.selectedThreadKey || !threads.some((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey))) {
         state.selectedThreadKey = threads[0].key;
       }
-      threadSelect.innerHTML = threads.map((th) => {
+
+      const activeThread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey)) || threads[0];
+      const activeLast = activeThread.turns[activeThread.turns.length - 1];
+      const activeTitle = cleanThreadTitle(activeThread.turns[0].prompt_preview || activeThread.turns[0].prompt) || activeLast.task_id;
+      switcherDot.className = `status-dot ${activeLast.status || 'completed'}`;
+      switcherTitle.textContent = activeTitle;
+      switcherCount.textContent = `${activeThread.turns.length}轮`;
+
+      const q = state.switcherQuery.trim().toLowerCase();
+      const filtered = q ? threads.filter((th) => {
+        const text = th.turns.map((t) => `${t.prompt_preview} ${t.model} ${t.workspace}`).join(' ').toLowerCase();
+        return text.includes(q);
+      }) : threads;
+
+      if (!filtered.length) {
+        switcherList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12.5px;color:var(--text-subtle)">无匹配会话</div>';
+        return;
+      }
+
+      switcherList.innerHTML = filtered.map((th) => {
         const last = th.turns[th.turns.length - 1];
-        const icon = last.status === 'running' ? '●' : last.status === 'completed' ? '✓' : '✕';
-        const shortPrompt = (th.turns[0].prompt_preview || '').replace(/\s+/g, ' ').slice(0, 18);
-        return `<option value="${esc(th.key)}" ${th.key === state.selectedThreadKey ? 'selected' : ''}>${esc(`${icon} ${shortPrompt || last.task_id.slice(-6)} (${th.turns.length}轮)`)}</option>`;
+        const title = cleanThreadTitle(th.turns[0].prompt_preview || th.turns[0].prompt) || last.task_id;
+        const isCurrent = th.key === activeThread.key;
+        const wsFolder = splitFilePath(last.workspace).base || last.workspace;
+        const stText = last.status === 'running' ? '运行中' : last.status === 'completed' ? '已完成' : last.status;
+        return `<button type="button" class="thread-opt ${isCurrent ? 'active' : ''}" data-select-thread="${esc(th.key)}">
+          <div class="thread-opt-top">
+            <span class="thread-opt-title">${esc(title)}</span>
+            <span class="pill ${esc(last.status)}">${esc(stText)}</span>
+          </div>
+          <div class="thread-opt-meta">
+            <span class="mono">${esc(last.model || 'default')} · ${esc(last.reasoning_effort || 'default')}</span>
+            <span>${th.turns.length} 轮</span>
+            <span>${esc(formatRelativeTime(last.started_at))}</span>
+            <span class="mono" style="opacity:0.8">${esc(wsFolder)}</span>
+          </div>
+        </button>`;
       }).join('');
     }
 
-    threadSelect.addEventListener('change', () => {
-      state.selectedThreadKey = threadSelect.value;
-      render();
-    });
-
     function render() {
       const threads = getThreads();
-      renderThreadSelector(threads);
+      renderSwitcher(threads);
       const thread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey));
 
       if (!thread) {
         metaBar.innerHTML = '';
         const codex = state.agents.find((a) => a.name === 'codex');
         const info = codex?.configSummary
-          ? `<p class="mono" style="font-size:12px">默认模型：${esc(codex.configSummary.model || 'default')} (${esc(codex.configSummary.model_reasoning_effort || 'default')})</p>`
+          ? `<p class="mono" style="font-size:12.5px">默认模型：${esc(codex.configSummary.model || 'default')} (${esc(codex.configSummary.model_reasoning_effort || 'default')})</p>`
           : '';
         appEl.innerHTML = `<div class="empty-state">
           <h3>等待 Gemini 指挥 Codex…</h3>
@@ -949,11 +1562,152 @@
         ${last.reasoning_effort ? `<span class="pill">${esc(last.reasoning_effort)}</span>` : ''}
         <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
         ${totalTokens.input_tokens ? `<span class="mono">${formatTokens(totalTokens)}</span>` : ''}
-        <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%" title="${esc(last.workspace)}">${esc(last.workspace)}</span>
+        <button type="button" class="file-pill" data-file-path="${esc(last.workspace)}" data-workspace="${esc(last.workspace)}" title="点击或右键在资源管理器中打开工作区" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(last.workspace)}</button>
       `;
 
       appEl.innerHTML = thread.turns.map(renderTurn).join('');
     }
+
+    async function openInExplorer(filePath, workspace) {
+      try {
+        const res = await fetch('/api/open-in-explorer', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ path: filePath, workspace }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(`打开失败：${data.error || res.status}`);
+          return;
+        }
+        showToast(data.exactExists ? '已在资源管理器中定位文件' : '原文件不存在，已定位到所在目录');
+      } catch (err) {
+        showToast(`无法连接本地服务：${err.message || err}`);
+      }
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`已复制${label}`);
+      } catch {
+        showToast('复制失败，请检查剪贴板权限');
+      }
+    }
+
+    function openContextMenu(x, y, filePath, workspace) {
+      const cleanPath = stripLineCol(filePath).replace(/^\/([A-Za-z]:[\\/])/, '$1');
+      const hasLine = cleanPath !== String(filePath);
+      ctxMenu.innerHTML = `
+        <div class="ctx-path-head">${esc(filePath)}</div>
+        <button type="button" class="ctx-item" data-ctx="reveal">📂 在资源管理器中打开</button>
+        <button type="button" class="ctx-item" data-ctx="copy-clean">📋 复制文件路径</button>
+        ${hasLine ? '<button type="button" class="ctx-item" data-ctx="copy-raw">📍 复制 路径:行号</button>' : ''}
+      `;
+      ctxMenu._target = { filePath, cleanPath, workspace };
+      ctxMenu.classList.add('show');
+      const rect = ctxMenu.getBoundingClientRect();
+      const left = Math.min(x, Math.max(8, window.innerWidth - rect.width - 8));
+      const top = Math.min(y, Math.max(8, window.innerHeight - rect.height - 8));
+      ctxMenu.style.left = `${left}px`;
+      ctxMenu.style.top = `${top}px`;
+    }
+
+    function closeContextMenu() {
+      ctxMenu.classList.remove('show');
+    }
+
+    function closeSwitcher() {
+      switcherEl.classList.remove('open');
+      switcherBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    switcherBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeContextMenu();
+      const next = !switcherEl.classList.contains('open');
+      switcherEl.classList.toggle('open', next);
+      switcherBtn.setAttribute('aria-expanded', String(next));
+      if (next) {
+        switcherSearch.value = state.switcherQuery;
+        setTimeout(() => switcherSearch.focus(), 20);
+      }
+    });
+
+    switcherSearch.addEventListener('input', () => {
+      state.switcherQuery = switcherSearch.value;
+      renderSwitcher(getThreads());
+    });
+
+    switcherList.addEventListener('click', (e) => {
+      const opt = e.target.closest('[data-select-thread]');
+      if (!opt) return;
+      state.selectedThreadKey = opt.dataset.selectThread;
+      closeSwitcher();
+      render();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!switcherEl.contains(e.target)) closeSwitcher();
+      if (!ctxMenu.contains(e.target)) closeContextMenu();
+
+      const revealBtn = e.target.closest('[data-reveal-path]');
+      if (revealBtn) {
+        e.stopPropagation();
+        openInExplorer(revealBtn.dataset.revealPath, revealBtn.dataset.workspace);
+        return;
+      }
+
+      const filePill = e.target.closest('.file-pill');
+      if (filePill) {
+        e.stopPropagation();
+        const r = filePill.getBoundingClientRect();
+        openContextMenu(r.left, r.bottom + 4, filePill.dataset.filePath, filePill.dataset.workspace);
+        return;
+      }
+
+      const toggleCardEl = e.target.closest('[data-toggle-card]');
+      if (toggleCardEl) {
+        const key = toggleCardEl.dataset.toggleCard;
+        if (state.openItems.has(key)) state.openItems.delete(key);
+        else state.openItems.add(key);
+        render();
+        return;
+      }
+
+      const togglePromptEl = e.target.closest('[data-toggle-prompt]');
+      if (togglePromptEl) {
+        const tid = togglePromptEl.dataset.togglePrompt;
+        if (state.expandedPrompts.has(tid)) state.expandedPrompts.delete(tid);
+        else state.expandedPrompts.add(tid);
+        render();
+      }
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+      const target = e.target.closest('[data-file-path]');
+      if (!target) return;
+      e.preventDefault();
+      closeSwitcher();
+      openContextMenu(e.clientX, e.clientY, target.dataset.filePath, target.dataset.workspace);
+    });
+
+    ctxMenu.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ctx]');
+      if (!btn || !ctxMenu._target) return;
+      const { filePath, cleanPath, workspace } = ctxMenu._target;
+      closeContextMenu();
+      if (btn.dataset.ctx === 'reveal') openInExplorer(filePath, workspace);
+      else if (btn.dataset.ctx === 'copy-clean') copyText(cleanPath, '路径');
+      else if (btn.dataset.ctx === 'copy-raw') copyText(filePath, '路径与行号');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSwitcher();
+        closeContextMenu();
+      }
+    });
 
     function upsertTask(incoming, { selectIfNew = false } = {}) {
       const idx = state.tasks.findIndex((t) => t.task_id === incoming.task_id);

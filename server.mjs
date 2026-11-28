@@ -9,7 +9,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT_DIR, loadConfig, audit } from './lib/config.mjs';
+import { spawn } from 'node:child_process';
+import { ROOT_DIR, loadConfig, audit, HttpError, resolveRevealTarget } from './lib/config.mjs';
 import { OAuthManager } from './lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from './lib/mcp.mjs';
 import { subscribeAgentEvents, getTasksForUi, getTaskForUi, loadPersistedTasks } from './lib/agents.mjs';
@@ -86,7 +87,7 @@ async function handleRequest(req, res) {
     });
   }
 
-  // Local-only Side Panel UI and live SSE stream.
+  // Local-only Side Panel UI, live SSE stream, and OS Explorer reveal.
   if (
     url.pathname === '/'
     || url.pathname === '/ui'
@@ -94,9 +95,39 @@ async function handleRequest(req, res) {
     || url.pathname.startsWith('/api/tasks/')
     || url.pathname === '/api/agents'
     || url.pathname === '/api/stream'
+    || url.pathname === '/api/open-in-explorer'
   ) {
     if (!isDirectLocalhost(req)) {
       return sendJson(res, 403, { error: 'local_only', message: 'UI is accessible only from direct localhost' });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/open-in-explorer') {
+      try {
+        const body = await readJson(req, 64 * 1024);
+        const resolved = resolveRevealTarget(body.path, body.workspace, cfg);
+        if (process.platform === 'win32') {
+          const args = resolved.isDirectory ? [`"${resolved.target}"`] : [`/select,"${resolved.target}"`];
+          spawn('explorer.exe', args, {
+            detached: true,
+            stdio: 'ignore',
+            windowsVerbatimArguments: true,
+          }).unref();
+        } else if (process.platform === 'darwin') {
+          spawn('open', resolved.isDirectory ? [resolved.target] : ['-R', resolved.target], {
+            detached: true,
+            stdio: 'ignore',
+          }).unref();
+        } else {
+          spawn('xdg-open', [resolved.isDirectory ? resolved.target : path.dirname(resolved.target)], {
+            detached: true,
+            stdio: 'ignore',
+          }).unref();
+        }
+        return sendJson(res, 200, { ok: true, target: resolved.target, exactExists: resolved.exactExists });
+      } catch (err) {
+        const status = err instanceof HttpError ? err.status : 400;
+        return sendJson(res, status, { error: err?.message || String(err) });
+      }
     }
 
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/ui')) {
