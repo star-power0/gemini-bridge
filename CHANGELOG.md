@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 - `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
 
 ### Added
+- `agent_status` 新增 `wait_ms` 长轮询等待参数（默认 `25000ms`、上限 `45000ms`）：任务仍在运行时服务端先等待至完成或超时再返回，减少 Gemini 网页端空转轮询与中途反问（含单元测试覆盖）。
 - 新增仅限本机访问的 `POST /api/open-in-explorer` 接口与 `resolveRevealTarget` 校验逻辑（`lib/config.mjs` / `server.mjs`），支持在校验 `allowedRoots` 后通过系统资源管理器精确高亮选中本地文件（文件已删时自动回退至所在目录）。
 - 新增 5 个适配 `Gemini Bridge` 工具链的核心工程技能包（`gemini-skills/`），并全部录入 Gemini 网页端「技能」库：
   - `engineering-brainstorming`（需求探索、只读摸底、多方案权衡）
@@ -29,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
   - 正文中的本地文件链接与文件路径胶囊化，支持左键快捷菜单与右键「在资源管理器中打开」「复制路径」「复制路径:行号」，网页外链统一新标签页打开（带 `↗` 标记）。
   - 默认正文字号微调为 `15px` 并提供顶部 `A-` / `A+` 实时可调字号开关（持久化至 `localStorage`）。
   - 优化 Git Diff、代码块与命令输出区的浅/深双主题配色：浅色模式改用清爽浅灰底（`#fafbfd` / `#f3f6fa`）配高对比红绿 Diff 左侧标线，深色模式改用带层次感的深蓝灰表面（`#141d2e` / `#162033`），并修正 Diff 换行空隙问题。
+- 优化 `lib/mcp.mjs` `SERVER_INSTRUCTIONS` 与 `CONNECTOR-BRIEF.md`：明确 Gemini 自行处理与派发 Codex 的分工边界、要求持续等待至任务完成再自动整理交付（不中途停下反问），并设定清晰自然的中文汇报语态（不照抄日志、不幼稚、不用排比）。
 
 ## [0.2.0] - 2026-11-28
 

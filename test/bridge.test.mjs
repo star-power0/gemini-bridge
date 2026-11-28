@@ -205,6 +205,39 @@ test('agent_resume passes explicit, inherited, and default sandbox policies to C
   }
 });
 
+test('agent_status wait_ms long-polls until running agent task completes', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-wait-'));
+  const cfg = {
+    ...loadConfig({ force: true }), allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    agents: { codex: { executable: process.execPath, defaultSandbox: 'read-only' } },
+  };
+  const spawnMock = t.mock.method(childProcess, 'spawn', () => {
+    const child = new EventEmitter();
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    setTimeout(() => {
+      child.stdout.end(JSON.stringify({ type: 'thread.started', thread_id: 'wait-session' }) + '\n');
+      child.emit('exit', 0);
+    }, 80);
+    return child;
+  });
+  syncBuiltinESMExports();
+  try {
+    const reg = buildToolRegistry();
+    const run = await reg.byName.get('agent_run').handler({ workspace: tmpDir, prompt: 'slow task', wait_ms: 0 }, cfg);
+    assert.equal(run.status, 'running');
+    assert.match(run.hint, /agent_status/);
+    const done = await reg.byName.get('agent_status').handler({ task_id: run.task_id, wait_ms: 2000 }, cfg);
+    assert.equal(done.status, 'completed');
+    assert.equal(done.session_id, 'wait-session');
+  } finally {
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('OAuth PKCE flow issues working Bearer token', async () => {
   const tmpStateDir = path.join(os.tmpdir(), 'gb-oauth-' + Date.now());
   const cfg = { ...loadConfig({ force: true }), stateDir: tmpStateDir, publicBaseUrl: 'http://127.0.0.1:0' };
