@@ -54,10 +54,10 @@ gemini-bridge (Node.js 零外部依赖)
 
 | 工具 | 作用 | 说明 |
 |---|---|---|
-| `agent_list` | 查看可用 Agent | 列出已接入 Agent、可执行文件路径及非敏感配置摘要（如 `cc-switch` 当前模型/provider） |
-| `agent_run` | 派发任务 | 调起本地 `codex exec --json`；短任务直接吐出结果，长任务返回 `task_id` 防网页超时 |
-| `agent_status` | 查看任务反馈 | 返回运行状态、`session_id`、过程事件、Agent 总结，以及完成后的 `git diff` / 文件变更清单 |
-| `agent_resume` | 同上下文续跑 | 传 `session_id` 调 `codex exec resume`，让 Codex 按你的审阅意见继续修错或补测试 |
+| `agent_list` | 查看可用 Agent | 列出已接入 Agent、可选模型目录（`cc-switch-model-catalog.json`）与支持的推理档位 |
+| `agent_run` | 派发任务 | 调起本地 `codex exec --json`，支持指定 `model` 与 `reasoning_effort`（`low`~`ultra`）；超时转后台 `task_id` |
+| `agent_status` | 查看任务反馈 | 返回状态、所用模型/档位、`session_id`、思考/命令/文件事件详情、`summary` 统计与 `git diff` |
+| `agent_resume` | 同上下文续跑 | 传 `session_id` 调 `codex exec resume`，支持切换 `model` 或 `reasoning_effort` 继续返工 |
 | `agent_stop` | 停止 Agent 任务 | 终止运行中的 Agent 子进程树 |
 
 ---

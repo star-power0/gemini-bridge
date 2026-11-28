@@ -9,6 +9,7 @@ import http from 'node:http';
 import { loadConfig, safeResolve, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
+import { buildCodexArgs } from '../lib/agents.mjs';
 
 test('safeResolve enforces allowedRoots and sensitive file deny rules', () => {
   const cfg = loadConfig({ force: true });
@@ -83,6 +84,18 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   const codex = parsed.agents.find((a) => a.name === 'codex');
   assert.ok(codex, 'codex adapter must be listed');
   assert.equal(codex.available, true);
+  assert.ok(Array.isArray(codex.supportedReasoningEfforts));
+  assert.ok(codex.supportedReasoningEfforts.includes('high'));
+
+  const runArgs = buildCodexArgs({
+    workspace: 'A:\\ClaudeWorkspace\\gemini-bridge',
+    sandbox: 'read-only',
+    model: 'gpt-6.2-sol',
+    reasoningEffort: 'xhigh',
+    lastMsgFile: 'last.txt',
+  });
+  assert.ok(runArgs.includes('-m') && runArgs.includes('gpt-6.2-sol'));
+  assert.ok(runArgs.includes('model_reasoning_effort="xhigh"'));
 });
 
 test('OAuth PKCE flow issues working Bearer token', async () => {

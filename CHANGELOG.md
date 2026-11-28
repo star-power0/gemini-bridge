@@ -4,6 +4,13 @@ All notable changes to `gemini-bridge` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/).
 
+## [0.1.2] - 2026-11-28
+
+### Added
+- `agent_list` 新增读取 `~/.codex/cc-switch-model-catalog.json`，返回可选模型清单与支持的 `reasoning_effort` 档位。
+- `agent_run` 与 `agent_resume` 新增 `reasoning_effort` 参数（`low` / `medium` / `high` / `xhigh` / `max` / `ultra`，通过 `-c model_reasoning_effort=...` 下发），并回显实际使用的模型与档位。
+- 细化 `agent_status` 过程反馈：新增思考摘要（`[thinking]`）、命令输出尾部片段、涉及文件列表 `summary` 统计，并将事件缓存提升至最近 50 条。
+
 ## [0.1.1] - 2026-11-28
 
 ### Added
