@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 /**
- * gemini-bridge - Local Streamable HTTP MCP server & OAuth 2.0 gateway.
+ * gemini-bridge - Local Streamable HTTP MCP server, OAuth 2.0 gateway, and local Side Panel UI.
  *
  * Lets Gemini Web App inspect/edit local workspaces, run verification commands,
  * and orchestrate local coding agents (starting with Codex) with diff feedback.
  */
 
 import http from 'node:http';
-import { loadConfig, audit } from './lib/config.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT_DIR, loadConfig, audit } from './lib/config.mjs';
 import { OAuthManager } from './lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from './lib/mcp.mjs';
+import { subscribeAgentEvents, getTasksForUi, getTaskForUi } from './lib/agents.mjs';
+
+const UI_HTML_PATH = path.join(ROOT_DIR, 'public', 'index.html');
 
 function sendJson(res, status, body, extraHeaders = {}) {
   const payload = JSON.stringify(body, null, 2);
@@ -55,6 +60,15 @@ async function readJson(req, limit = 2 * 1024 * 1024) {
   return JSON.parse(text);
 }
 
+/** Allow local UI & SSE endpoints only on direct loopback requests (never via tunnel). */
+function isDirectLocalhost(req) {
+  const host = (req.headers.host || '').split(':')[0].toLowerCase();
+  const hasProxy = Boolean(req.headers['cf-ray'] || req.headers['x-forwarded-for'] || req.headers['x-forwarded-host']);
+  const remote = req.socket?.remoteAddress || '';
+  const isLoopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  return isLoopback && !hasProxy && (host === '127.0.0.1' || host === 'localhost');
+}
+
 const initCfg = loadConfig({ force: true });
 const oauth = new OAuthManager(initCfg);
 const registry = buildToolRegistry();
@@ -69,6 +83,61 @@ async function handleRequest(req, res) {
       service: 'gemini-bridge',
       tools: registry.list.length,
     });
+  }
+
+  // Local-only Side Panel UI and live SSE stream.
+  if (
+    url.pathname === '/'
+    || url.pathname === '/ui'
+    || url.pathname === '/api/tasks'
+    || url.pathname.startsWith('/api/tasks/')
+    || url.pathname === '/api/agents'
+    || url.pathname === '/api/stream'
+  ) {
+    if (!isDirectLocalhost(req)) {
+      return sendJson(res, 403, { error: 'local_only', message: 'UI is accessible only from direct localhost' });
+    }
+
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/ui')) {
+      const html = fs.readFileSync(UI_HTML_PATH, 'utf8');
+      return sendHtml(res, 200, html);
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/agents') {
+      const agentListTool = registry.byName.get('agent_list');
+      const data = await agentListTool.handler({}, cfg);
+      return sendJson(res, 200, data);
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/tasks') {
+      return sendJson(res, 200, { tasks: getTasksForUi() });
+    }
+
+    if (req.method === 'GET' && url.pathname.startsWith('/api/tasks/')) {
+      const id = decodeURIComponent(url.pathname.slice('/api/tasks/'.length));
+      const task = getTaskForUi(id);
+      if (!task) return sendJson(res, 404, { error: 'not_found' });
+      return sendJson(res, 200, { task });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/stream') {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache, no-transform',
+        connection: 'keep-alive',
+      });
+      const writeSse = (event, data) => {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      };
+      writeSse('snapshot', { tasks: getTasksForUi() });
+      const unsub = subscribeAgentEvents((ev) => writeSse(ev.type, ev));
+      const ping = setInterval(() => res.write(': ping\n\n'), 15000);
+      req.on('close', () => {
+        clearInterval(ping);
+        unsub();
+      });
+      return;
+    }
   }
 
   const handledOAuth = await oauth.handleHttp(req, res, url, cfg, {
@@ -149,6 +218,7 @@ const server = http.createServer((req, res) => {
 server.listen(initCfg.port, '127.0.0.1', () => {
   const dc = oauth.state.defaultClient;
   console.log(`gemini-bridge listening on http://127.0.0.1:${initCfg.port}`);
+  console.log(`local UI: http://127.0.0.1:${initCfg.port}/ui`);
   console.log(`publicBaseUrl: ${initCfg.publicBaseUrl || '(auto from request Host)'}`);
   console.log(`allowedRoots: ${JSON.stringify(initCfg.allowedRoots)}`);
   console.log(`tools (${registry.list.length}): ${registry.list.map((t) => t.name).join(', ')}`);

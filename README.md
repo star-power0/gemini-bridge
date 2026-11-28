@@ -89,6 +89,9 @@ gemini-bridge/
 │  └─ agents.mjs           可扩展 Agent 适配器注册表（当前含 codex）
 ├─ test/
 │  └─ bridge.test.mjs      单元测试（node:test）
+├─ public/
+│  └─ index.html           仅限本机访问的 Codex 实时监控前端（SSE + 浅/深色切换）
+├─ chrome-extension/       Chrome Side Panel 扩展（可在 Gemini 右侧打开监控面板）
 ├─ config.example.json     配置模板（不含密钥）
 ├─ start-gemini-bridge.cmd 后台启动脚本
 ├─ stop-gemini-bridge.cmd  停止脚本
@@ -111,5 +114,8 @@ gemini-bridge/
    - 手动停止并暂停保活：`stop-gemini-bridge.cmd`（会写入 `.gemini-bridge/PAUSED`）
    - 查看接入凭据：`show-credentials.cmd`
    - 健康检查：`Invoke-RestMethod http://127.0.0.1:8788/health`
-3. **扩展其他 Agent**：
+3. **Chrome 右侧边栏（与 Gemini 网页端同屏联动）**：
+   - 打开 Chrome 的 `chrome://extensions/` → 开启右上角「开发者模式」→ 点击「加载已解压的扩展程序」→ 选择 `A:\ClaudeWorkspace\gemini-bridge\chrome-extension`。
+   - 用普通 Chrome 标签页打开 `https://gemini.google.com`，点击右上角扩展图标（或按 `Alt+Shift+B`）即可在右侧展开 Codex 实时执行面板（仅直连本机 `127.0.0.1:8788`，不经过公网隧道）。
+4. **扩展其他 Agent**：
    - 在 `lib/agents.mjs` 的 `ADAPTERS` 对象中新增适配器（实现 `inspect` 与 `buildCommand`），即可通过同一套 `agent_*` 工具调度 `claude`、`opencode` 等其他本地 CLI Agent。

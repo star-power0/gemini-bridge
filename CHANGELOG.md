@@ -4,6 +4,16 @@ All notable changes to `gemini-bridge` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/).
 
+## [0.2.0] - 2026-11-28
+
+### Added
+- 新增仅限本机访问的实时监控看板（`http://127.0.0.1:8788/ui`）与 SSE 实时推送（`/api/stream`、`/api/tasks`、`/api/agents`），公网隧道访问返回 `403`。
+- 实时看板完整还原 Codex 执行细节：思考过程（`reasoning`）、阶段播报与最终答复、终端命令与输出、文件变更列表、红绿 Git Diff 与 Token 统计，支持浅/深色切换与窄侧边栏自适应。
+- 新增 Chrome 原生侧边栏扩展（`chrome-extension/`，Manifest V3 `sidePanel`），可在打开 `gemini.google.com` 时在浏览器右侧直接展开 Codex 监控面板（默认快捷键 `Alt+Shift+B`）。
+
+### Changed
+- **双通道分离设计（省 Gemini 额度）**：MCP 返回给 Gemini 的 `agent_run` / `agent_status` 改为紧凑高密度摘要（`last_message`、`summary`、`highlights` 最近 10 条、`git.diffStat`，默认不倾倒全量 `git.diff`），完整细节全部流向本机侧边栏 UI；同时强化 `mcp.mjs` `instructions` 要求 Gemini 下发结构化清晰指令。
+
 ## [0.1.2] - 2026-11-28
 
 ### Added

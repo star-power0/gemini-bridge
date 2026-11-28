@@ -98,6 +98,15 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   assert.ok(runArgs.includes('model_reasoning_effort="xhigh"'));
 });
 
+test('public/index.html and chrome-extension manifest exist and are valid', () => {
+  const html = fs.readFileSync('A:\\ClaudeWorkspace\\gemini-bridge\\public\\index.html', 'utf8');
+  assert.match(html, /EventSource\('\/api\/stream'\)/);
+  const manifest = JSON.parse(fs.readFileSync('A:\\ClaudeWorkspace\\gemini-bridge\\chrome-extension\\manifest.json', 'utf8'));
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.permissions.includes('sidePanel'));
+  assert.equal(manifest.side_panel.default_path, 'panel.html');
+});
+
 test('OAuth PKCE flow issues working Bearer token', async () => {
   const tmpStateDir = path.join(os.tmpdir(), 'gb-oauth-' + Date.now());
   const cfg = { ...loadConfig({ force: true }), stateDir: tmpStateDir, publicBaseUrl: 'http://127.0.0.1:0' };
