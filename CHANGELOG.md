@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 
 ### Added
 - 新增仅限本机访问的 `POST /api/open-in-explorer` 接口与 `resolveRevealTarget` 校验逻辑（`lib/config.mjs` / `server.mjs`），支持在校验 `allowedRoots` 后通过系统资源管理器精确高亮选中本地文件（文件已删时自动回退至所在目录）。
+- 新增 5 个适配 `Gemini Bridge` 工具链的核心工程技能包（`gemini-skills/`），并全部录入 Gemini 网页端「技能」库：
+  - `engineering-brainstorming`（需求探索、只读摸底、多方案权衡）
+  - `implementation-planner`（实施计划拆解与高质量 Codex 派活/续跑规范）
+  - `systematic-debugging`（四阶段根因调试与证据取证）
+  - `code-review-and-verify`（Diff 审查 + 新鲜实测验证 + TDD 回归保护）
+  - `frontend-ui-director`（设计基线、反 AI 模板味、浅/深双主题与大屏规范）
 
 ### Changed
 - 本机 `config.json` 的 `agents.codex.defaultSandbox` 调整为 `danger-full-access`，其余配置保持原样。
