@@ -1,0 +1,114 @@
+# gemini-bridge
+
+Windows 原生 **MCP Streamable HTTP + OAuth 2.0** 桥接网关：让云端 **Gemini 网页端（`gemini.google.com`）** 能够直接读写本机项目、运行校验命令，并指挥本机编码 Agent（如 **Codex**）干活与回收反馈。
+
+> 无需把本地项目推上 GitHub；本地 `codex exec` 直接读取 `~/.codex/config.toml`（无缝复用 `cc-switch` 三方中转站配置）。
+
+---
+
+## 架构概览
+
+```text
+Gemini Web App (gemini.google.com)
+   │  HTTPS Streamable HTTP (POST /mcp) + OAuth 2.0 / PKCE
+   ▼
+Cloudflare Tunnel (your-tunnel) -> https://gemini-bridge.your-domain.com
+   │  HTTP -> 127.0.0.1:8788 (仅监听本机回环)
+   ▼
+gemini-bridge (Node.js 零外部依赖)
+   ├─ fs_* 工具       : 直接读写/搜索/编辑本机白名单工作区（带备份与回收站）
+   ├─ git_* / shell_* : 查状态/Diff、跑测试与构建校验（短等 + 后台 job 轮询）
+   └─ agent_* 编排器  : 派活给本地 Agent（当前内置 codex，可扩展其他 Agent）
+```
+
+---
+
+## 全部 20 个 MCP 工具清单
+
+### 1. 工作区与文件工具（10 个，供 Gemini 自己查代码、写文档与小改）
+
+| 工具 | 作用 | 说明 |
+|---|---|---|
+| `fs_list` | 列目录 | 支持 `depth`（1~3 层），自动跳过 `.git`/`node_modules` 等 |
+| `fs_read` | 读文件 | 支持 `start_line` / `limit` 分页并带行号返回 |
+| `fs_stat` | 查元信息 | 判断文件/目录是否存在、大小与修改时间 |
+| `fs_glob` | 按文件名查找 | 支持 `**/*.ts`、`src/*.py` 等 glob 模式 |
+| `fs_search` | 搜文件内容 | 支持字面量或正则（`regex: true`）+ 文件名过滤 |
+| `fs_write` | 写/新建文件 | 覆盖前自动备份到 `.gemini-bridge/backups/`，并返回 line diff |
+| `fs_edit` | 精确字符串替换 | `old_string → new_string`，默认要求唯一匹配（可设 `replace_all: true`），自动备份 |
+| `fs_mkdir` | 建目录 | 递归创建目录 |
+| `fs_move` | 移动/重命名 | 支持文件或目录，默认防覆盖（`overwrite: true` 可覆盖） |
+| `fs_delete` | 安全删除 | 软删除移入 `.gemini-bridge/trash/`，可手工恢复 |
+
+### 2. Git 与终端校验工具（5 个，供 Gemini 查改幅与跑验证）
+
+| 工具 | 作用 | 说明 |
+|---|---|---|
+| `git_status` | 查仓库状态 | 返回当前分支、改动/未跟踪文件列表及 `--stat` 摘要 |
+| `git_diff` | 查具体 Diff | 支持 `staged`（暂存区）、`stat_only`、指定单文件路径 |
+| `shell_run` | 执行命令 | 通过 PowerShell 运行命令；默认同步等 15 秒，超时自动转后台返回 `job_id` |
+| `shell_status` | 查后台命令 | 按 `job_id` 拉取运行状态、退出码和日志尾部 |
+| `shell_stop` | 终止命令 | Windows 下用 `taskkill /PID /T /F` 杀掉整个进程树 |
+
+### 3. 多 Agent 编排工具（5 个，供 Gemini 指挥 Codex 等干重活并收反馈）
+
+| 工具 | 作用 | 说明 |
+|---|---|---|
+| `agent_list` | 查看可用 Agent | 列出已接入 Agent、可执行文件路径及非敏感配置摘要（如 `cc-switch` 当前模型/provider） |
+| `agent_run` | 派发任务 | 调起本地 `codex exec --json`；短任务直接吐出结果，长任务返回 `task_id` 防网页超时 |
+| `agent_status` | 查看任务反馈 | 返回运行状态、`session_id`、过程事件、Agent 总结，以及完成后的 `git diff` / 文件变更清单 |
+| `agent_resume` | 同上下文续跑 | 传 `session_id` 调 `codex exec resume`，让 Codex 按你的审阅意见继续修错或补测试 |
+| `agent_stop` | 停止 Agent 任务 | 终止运行中的 Agent 子进程树 |
+
+---
+
+## 安全设计
+
+| 机制 | 说明 |
+|---|---|
+| 仅绑定本机 | 服务监听 `127.0.0.1:8788`，公网只通过 Cloudflare Tunnel 暴露 |
+| OAuth 2.0 + PKCE | 授权页面需输入 `.gemini-bridge/auth-state.json` 中的 `approveSecret`；Token 持久化保存 |
+| 目录白名单 | `config.json` 中的 `allowedRoots` 之外一律 `403`（含符号链接穿透防护） |
+| 敏感文件黑名单 | 自动拦截 `.env`、`*.pem`/`*.key`、`.ssh`、`.git`、`credentials.json` 等 |
+| 网关自保护 | 拒绝通过 API 读取或修改 `config.json` 及 `.gemini-bridge/` 凭据、备份与日志 |
+| 审计日志 | 每次读、写、命令执行、Agent 派发与 OAuth 行为均记录到 `.gemini-bridge/audit.jsonl` |
+
+---
+
+## 目录结构
+
+```text
+gemini-bridge/
+├─ server.mjs              HTTP 服务入口（/health、OAuth 端点、/mcp）
+├─ lib/
+│  ├─ config.mjs           配置热加载、路径安全校验、备份与 diff 工具
+│  ├─ oauth.mjs            OAuth 2.0 / PKCE / RFC 9728 元数据与授权确认页
+│  ├─ mcp.mjs              MCP Streamable HTTP (JSON-RPC 2.0) 分发器
+│  ├─ tools-fs.mjs         fs_* 文件与工作区工具
+│  ├─ tools-shell.mjs      git_* 与 shell_* 工具
+│  └─ agents.mjs           可扩展 Agent 适配器注册表（当前含 codex）
+├─ test/
+│  └─ bridge.test.mjs      单元测试（node:test）
+├─ config.example.json     配置模板（不含密钥）
+├─ start-gemini-bridge.cmd 后台启动脚本
+├─ stop-gemini-bridge.cmd  停止脚本
+├─ show-credentials.cmd    查看本机 OAuth Client ID / Secret / Passcode
+├─ CONNECTOR-BRIEF.md      推荐喂给 Gemini 的协同工作指引
+└─ CHANGELOG.md            变更记录
+```
+
+---
+
+## 日常使用与管理
+
+1. **运行测试**：
+   ```powershell
+   npm test
+   ```
+2. **启停与查看凭据**：
+   - 启动：双击 `start-gemini-bridge.cmd`（或前台运行 `node server.mjs`）
+   - 停止：双击 `stop-gemini-bridge.cmd`
+   - 查看接入凭据：双击 `show-credentials.cmd`
+   - 健康检查：`Invoke-RestMethod http://127.0.0.1:8788/health`
+3. **扩展其他 Agent**：
+   - 在 `lib/agents.mjs` 的 `ADAPTERS` 对象中新增适配器（实现 `inspect` 与 `buildCommand`），即可通过同一套 `agent_*` 工具调度 `claude`、`opencode` 等其他本地 CLI Agent。

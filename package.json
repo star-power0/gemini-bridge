@@ -1,0 +1,11 @@
+{
+  "name": "gemini-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local MCP Streamable HTTP bridge letting Gemini Web App inspect/edit workspaces and orchestrate local coding agents like Codex.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

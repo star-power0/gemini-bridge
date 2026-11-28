@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to `gemini-bridge` will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/).
+
+## [0.1.0] - 2026-11-28
+
+### Added
+- 初始化 Windows 原生零依赖 MCP Streamable HTTP 网关（`server.mjs` + `lib/`）。
+- 实现标准 OAuth 2.0 + PKCE + RFC 9728 Protected Resource Metadata 鉴权（`lib/oauth.mjs`），支持授权页一次性口令确认与 Token 持久化。
+- 实现工作区安全校验（`allowedRoots` 白名单、敏感文件黑名单、网关自保护、覆盖前自动备份、软删除回收站及 `audit.jsonl` 审计日志）。
+- 提供 20 个 MCP 工具：
+  - 10 个工作区直操工具：`fs_list`、`fs_read`、`fs_stat`、`fs_glob`、`fs_search`、`fs_write`、`fs_edit`、`fs_mkdir`、`fs_move`、`fs_delete`。
+  - 5 个 Git 与命令校验工具：`git_status`、`git_diff`、`shell_run`、`shell_status`、`shell_stop`。
+  - 5 个可扩展多 Agent 编排工具：`agent_list`、`agent_run`、`agent_status`、`agent_resume`、`agent_stop`（内置 `codex` 适配器，自动定位 Microsoft Store 版 `OpenAI.Codex` 内置 `codex.exe` 并复用 `~/.codex/config.toml` 的 `cc-switch` 中转配置）。
+- 新增单元测试套件 `test/bridge.test.mjs` 与启停/凭据脚本（`start-gemini-bridge.cmd`、`stop-gemini-bridge.cmd`、`show-credentials.cmd`）。
+- 接入 Cloudflare Tunnel 与公网 HTTPS 域名并完成 Gemini 网页端关联与真机工具调用验证。

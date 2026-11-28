@@ -1,0 +1,52 @@
+{
+  "port": 8788,
+  "publicBaseUrl": "https://gemini-bridge.example.com",
+  "allowedRoots": [
+    "A:\\ClaudeWorkspace"
+  ],
+  "denyNames": [
+    ".env",
+    ".env.local",
+    ".env.production",
+    ".npmrc",
+    ".netrc",
+    ".git-credentials",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    "credentials.json",
+    "service-account.json"
+  ],
+  "denyPatterns": [
+    "\\.(pem|key|pfx|p12|jks|keystore|ppk)$",
+    "(^|[._-])(secret|secrets|credential|credentials|apikey|api-key|passwd|password)([._-]|$)"
+  ],
+  "denySegments": [
+    ".ssh",
+    ".aws",
+    ".gnupg",
+    ".azure",
+    ".kube",
+    "node_modules",
+    ".git"
+  ],
+  "denyPrefixes": [
+    "config.json",
+    ".gemini-bridge",
+    ".muse-fileapi"
+  ],
+  "maxReadBytes": 2097152,
+  "maxWriteBytes": 1048576,
+  "maxListEntries": 500,
+  "maxOutputBytes": 65536,
+  "syncWaitMs": 15000,
+  "shellTimeoutMs": 120000,
+  "stateDir": ".gemini-bridge",
+  "agents": {
+    "codex": {
+      "enabled": true,
+      "executable": "",
+      "defaultSandbox": "workspace-write"
+    }
+  }
+}
