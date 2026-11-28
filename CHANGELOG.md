@@ -4,6 +4,15 @@ All notable changes to `gemini-bridge` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/).
 
+## [Unreleased]
+
+### Fixed
+- `danger-full-access` 在 `codex exec` 与 `codex exec resume` 中统一透传 `--dangerously-bypass-approvals-and-sandbox`，新任务不再使用 `-s danger-full-access`。
+- `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
+
+### Changed
+- 本机 `config.json` 的 `agents.codex.defaultSandbox` 调整为 `danger-full-access`，其余配置保持原样。
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

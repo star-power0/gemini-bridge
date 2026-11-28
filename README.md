@@ -60,6 +60,10 @@ gemini-bridge (Node.js 零外部依赖)
 | `agent_resume` | 同上下文续跑 | 传 `session_id` 调 `codex exec resume`，支持切换 `model` 或 `reasoning_effort` 继续返工 |
 | `agent_stop` | 停止 Agent 任务 | 终止运行中的 Agent 子进程树 |
 
+本机 `config.json` 的 `agents.codex.defaultSandbox` 设为 `danger-full-access`。生效模式按显式 `sandbox`、配置默认值、`workspace-write` 的顺序选择；`agent_resume` 未指定 `sandbox` 时，优先沿用同一 Agent、工作区和会话的最近任务模式，无任务记录时使用配置默认值。
+
+生效模式为 `danger-full-access` 时，`codex exec` 和 `codex exec resume` 均传入 `--dangerously-bypass-approvals-and-sandbox`，跳过 Codex 的审批与沙盒限制。新任务的 `read-only` / `workspace-write` 仍使用 `-s <mode>`；普通模式续跑保留原有参数形式，不额外传入 `-s`。
+
 ---
 
 ## 安全设计
