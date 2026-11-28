@@ -6,6 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import http from 'node:http';
+import childProcess from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { loadConfig, safeResolve, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
@@ -105,6 +109,78 @@ test('public/index.html and chrome-extension manifest exist and are valid', () =
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.permissions.includes('sidePanel'));
   assert.equal(manifest.side_panel.default_path, 'panel.html');
+});
+
+for (const sessionId of [undefined, 'test-session']) {
+  for (const { sandbox, defaultSandbox, effectiveSandbox } of [
+    { effectiveSandbox: 'workspace-write' },
+    { defaultSandbox: 'workspace-write', effectiveSandbox: 'workspace-write' },
+    { defaultSandbox: 'read-only', effectiveSandbox: 'read-only' },
+    { defaultSandbox: 'danger-full-access', effectiveSandbox: 'danger-full-access' },
+    { sandbox: 'workspace-write', defaultSandbox: 'danger-full-access', effectiveSandbox: 'workspace-write' },
+    { sandbox: 'read-only', defaultSandbox: 'danger-full-access', effectiveSandbox: 'read-only' },
+    { sandbox: 'danger-full-access', defaultSandbox: 'read-only', effectiveSandbox: 'danger-full-access' },
+  ]) {
+    test(`buildCodexArgs ${sessionId ? 'resume' : 'exec'} sandbox=${sandbox} default=${defaultSandbox}`, () => {
+      const args = buildCodexArgs({
+        workspace: 'workspace', sandbox, defaultSandbox, sessionId,
+        model: 'test-model', reasoningEffort: 'xhigh', lastMsgFile: 'last.txt',
+      });
+      const sandboxArgs = effectiveSandbox === 'danger-full-access'
+        ? ['--dangerously-bypass-approvals-and-sandbox']
+        : (sessionId ? [] : ['-s', effectiveSandbox]);
+      assert.deepEqual(args, sessionId ? [
+        'exec', 'resume', '--json', '--skip-git-repo-check', '-o', 'last.txt',
+        ...sandboxArgs, '-m', 'test-model', '-c', 'model_reasoning_effort="xhigh"', sessionId, '-',
+      ] : [
+        'exec', '--json', ...sandboxArgs, '-C', 'workspace', '--skip-git-repo-check', '-o', 'last.txt',
+        '-m', 'test-model', '-c', 'model_reasoning_effort="xhigh"', '-',
+      ]);
+    });
+  }
+}
+
+test('agent_resume passes explicit, inherited, and default sandbox policies to Codex', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-agent-'));
+  const cfg = {
+    ...loadConfig({ force: true }), allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    agents: { codex: { executable: process.execPath, defaultSandbox: 'danger-full-access' } },
+  };
+  const calls = [];
+  const spawnMock = t.mock.method(childProcess, 'spawn', (_exe, args) => {
+    calls.push(args);
+    const child = new EventEmitter();
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    setImmediate(() => {
+      child.stdout.end(JSON.stringify({ type: 'thread.started', thread_id: 'sandbox-session' }) + '\n');
+      child.emit('exit', 0);
+    });
+    return child;
+  });
+  syncBuiltinESMExports();
+  try {
+    const reg = buildToolRegistry();
+    const resume = reg.byName.get('agent_resume');
+    assert.deepEqual(resume.inputSchema.properties.sandbox.enum, ['workspace-write', 'read-only', 'danger-full-access']);
+    const baseArgs = { workspace: tmpDir, prompt: 'test', wait_ms: 1000 };
+    const run = await reg.byName.get('agent_run').handler(baseArgs, cfg);
+    assert.equal(run.status, 'completed');
+    const resumeArgs = { ...baseArgs, session_id: run.session_id };
+    const restrictedCfg = { ...cfg, agents: { codex: { ...cfg.agents.codex, defaultSandbox: 'workspace-write' } } };
+    await resume.handler(resumeArgs, restrictedCfg);
+    await resume.handler({ ...resumeArgs, sandbox: 'read-only' }, cfg);
+    await resume.handler(resumeArgs, cfg);
+    await resume.handler({ ...resumeArgs, sandbox: 'danger-full-access' }, restrictedCfg);
+    await resume.handler({ ...resumeArgs, session_id: 'external-session' }, cfg);
+    assert.deepEqual(calls.map((args) => args.includes('--dangerously-bypass-approvals-and-sandbox')), [true, true, false, false, true, true]);
+    assert.ok(calls.slice(1).every((args) => args[1] === 'resume' && !args.includes('-s')));
+  } finally {
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('OAuth PKCE flow issues working Bearer token', async () => {

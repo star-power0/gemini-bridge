@@ -12,7 +12,7 @@ import path from 'node:path';
 import { ROOT_DIR, loadConfig, audit } from './lib/config.mjs';
 import { OAuthManager } from './lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from './lib/mcp.mjs';
-import { subscribeAgentEvents, getTasksForUi, getTaskForUi } from './lib/agents.mjs';
+import { subscribeAgentEvents, getTasksForUi, getTaskForUi, loadPersistedTasks } from './lib/agents.mjs';
 
 const UI_HTML_PATH = path.join(ROOT_DIR, 'public', 'index.html');
 
@@ -70,6 +70,7 @@ function isDirectLocalhost(req) {
 }
 
 const initCfg = loadConfig({ force: true });
+loadPersistedTasks(initCfg);
 const oauth = new OAuthManager(initCfg);
 const registry = buildToolRegistry();
 

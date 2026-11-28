@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 ## [0.2.0] - 2026-11-28
 
 ### Added
+- 任务记录持久化落盘到 `.gemini-bridge/tasks/<task_id>.json`（重启服务后依然可查），`agent_list` 同时返回最近 5 条 `recentTasks`。
+- `agent_status` 优化为「默认浓缩精华 + 按需深挖」：默认返回 `commands_summary`（全命令及失败输出尾部）、`key_steps`（最近 15 条关键步）、`last_message`（放宽至 4000 字符）与 `diffStat`；用户追问细节时可传 `include_details=true` / `include_diff=true` 调取完整思考与终端输出。
 - 新增仅限本机访问的实时监控看板（`http://127.0.0.1:8788/ui`）与 SSE 实时推送（`/api/stream`、`/api/tasks`、`/api/agents`），公网隧道访问返回 `403`。
 - 实时看板完整还原 Codex 执行细节：思考过程（`reasoning`）、阶段播报与最终答复、终端命令与输出、文件变更列表、红绿 Git Diff 与 Token 统计，支持浅/深色切换与窄侧边栏自适应。
 - 新增 Chrome 原生侧边栏扩展（`chrome-extension/`，Manifest V3 `sidePanel`），可在打开 `gemini.google.com` 时在浏览器右侧直接展开 Codex 监控面板（默认快捷键 `Alt+Shift+B`）。
