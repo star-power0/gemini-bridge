@@ -1,7 +1,7 @@
 {
   "name": "gemini-bridge",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Local MCP Streamable HTTP bridge letting Gemini Web App inspect/edit workspaces and orchestrate local coding agents like Codex.",
   "scripts": {

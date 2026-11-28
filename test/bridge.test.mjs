@@ -4,53 +4,57 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import http from 'node:http';
 import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { loadConfig, safeResolve, resolveRevealTarget, unifiedFileDiff, HttpError } from '../lib/config.mjs';
+import { DEFAULT_CONFIG, safeResolve, resolveRevealTarget, unifiedFileDiff, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
 import { buildCodexArgs, getTasksForUi, subscribeAgentEvents } from '../lib/agents.mjs';
 
-test('safeResolve enforces allowedRoots and sensitive file deny rules', () => {
-  const cfg = loadConfig({ force: true });
-  const ok = safeResolve('A:\\ClaudeWorkspace\\gemini-bridge\\package.json', cfg);
-  assert.match(ok.real.toLowerCase(), /gemini-bridge\\package\.json$/);
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-  assert.throws(() => safeResolve('C:\\Windows\\System32\\drivers\\etc\\hosts', cfg), HttpError);
-  assert.throws(() => safeResolve('A:\\ClaudeWorkspace\\.env', cfg), HttpError);
-  assert.throws(() => safeResolve('A:\\ClaudeWorkspace\\gemini-bridge\\config.json', cfg), HttpError);
-  assert.throws(() => safeResolve('A:\\ClaudeWorkspace\\gemini-bridge\\.gemini-bridge\\auth-state.json', cfg), HttpError);
+test('safeResolve enforces allowedRoots and sensitive file deny rules', () => {
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [REPO_ROOT] };
+  const ok = safeResolve(path.join(REPO_ROOT, 'package.json'), cfg);
+  assert.equal(ok.real, fs.realpathSync.native(path.join(REPO_ROOT, 'package.json')));
+
+  assert.throws(() => safeResolve(path.dirname(REPO_ROOT), cfg), HttpError);
+  assert.throws(() => safeResolve(path.join(REPO_ROOT, '.env'), cfg), HttpError);
+  assert.throws(() => safeResolve(path.join(REPO_ROOT, 'config.json'), cfg), HttpError);
+  assert.throws(() => safeResolve(path.join(REPO_ROOT, '.gemini-bridge', 'auth-state.json'), cfg), HttpError);
 });
 
 test('resolveRevealTarget normalizes Windows line links, workspace relatives, and rejects outside allowedRoots', () => {
-  const cfg = loadConfig({ force: true });
-  const r1 = resolveRevealTarget('/A:/ClaudeWorkspace/gemini-bridge/lib/agents.mjs:358', null, cfg);
-  assert.match(r1.target.toLowerCase(), /gemini-bridge\\lib\\agents\.mjs$/);
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [REPO_ROOT] };
+  const lineLink = '/' + path.join(REPO_ROOT, 'lib', 'agents.mjs').replace(/\\/g, '/') + ':358';
+  const r1 = resolveRevealTarget(lineLink, null, cfg);
+  assert.equal(r1.target, fs.realpathSync.native(path.join(REPO_ROOT, 'lib', 'agents.mjs')));
   assert.equal(r1.exactExists, true);
   assert.equal(r1.isDirectory, false);
 
-  const r2 = resolveRevealTarget('package.json:10:2', 'A:\\ClaudeWorkspace\\gemini-bridge', cfg);
-  assert.match(r2.target.toLowerCase(), /gemini-bridge\\package\.json$/);
+  const r2 = resolveRevealTarget('package.json:10:2', REPO_ROOT, cfg);
+  assert.equal(r2.target, fs.realpathSync.native(path.join(REPO_ROOT, 'package.json')));
   assert.equal(r2.exactExists, true);
 
-  const r3 = resolveRevealTarget('does-not-exist-123.txt', 'A:\\ClaudeWorkspace\\gemini-bridge', cfg);
-  assert.match(r3.target.toLowerCase(), /gemini-bridge$/);
+  const r3 = resolveRevealTarget('does-not-exist-123.txt', REPO_ROOT, cfg);
+  assert.equal(r3.target, fs.realpathSync.native(REPO_ROOT));
   assert.equal(r3.exactExists, false);
   assert.equal(r3.isDirectory, true);
 
-  assert.throws(() => resolveRevealTarget('C:\\Windows\\System32\\notepad.exe', null, cfg), HttpError);
+  assert.throws(() => resolveRevealTarget(path.dirname(REPO_ROOT), null, cfg), HttpError);
 });
 
 test('fs tools support write, backup, edit, search, glob, and soft-delete', async () => {
   const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-  const tmpDir = path.join('A:\\ClaudeWorkspace\\.tmp', `gemini-bridge-test-${stamp}`);
-  const tmpState = path.join('A:\\ClaudeWorkspace\\.tmp', `gemini-bridge-state-${stamp}`);
+  const tmpDir = path.join(os.tmpdir(), `gemini-bridge-test-${stamp}`);
+  const tmpState = path.join(os.tmpdir(), `gemini-bridge-state-${stamp}`);
   await fsp.mkdir(tmpDir, { recursive: true });
-  const cfg = { ...loadConfig({ force: true }), stateDir: tmpState };
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: tmpState };
   const reg = buildToolRegistry();
   const call = (name, args) => reg.byName.get(name).handler(args, cfg);
 
@@ -85,7 +89,7 @@ test('fs tools support write, backup, edit, search, glob, and soft-delete', asyn
 });
 
 test('MCP registry initializes, lists tools, and reports codex adapter', async () => {
-  const cfg = loadConfig({ force: true });
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [REPO_ROOT] };
   const reg = buildToolRegistry();
 
   const init = await handleMcpMessage({
@@ -109,12 +113,12 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   const parsed = JSON.parse(agentsRes.body.result.content[0].text);
   const codex = parsed.agents.find((a) => a.name === 'codex');
   assert.ok(codex, 'codex adapter must be listed');
-  assert.equal(codex.available, true);
+  assert.equal(typeof codex.available, 'boolean');
   assert.ok(Array.isArray(codex.supportedReasoningEfforts));
   assert.ok(codex.supportedReasoningEfforts.includes('high'));
 
   const runArgs = buildCodexArgs({
-    workspace: 'A:\\ClaudeWorkspace\\gemini-bridge',
+    workspace: REPO_ROOT,
     sandbox: 'read-only',
     model: 'gpt-6.2-sol',
     reasoningEffort: 'xhigh',
@@ -125,9 +129,9 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
 });
 
 test('public/index.html and chrome-extension manifest exist and are valid', () => {
-  const html = fs.readFileSync('A:\\ClaudeWorkspace\\gemini-bridge\\public\\index.html', 'utf8');
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'public', 'index.html'), 'utf8');
   assert.match(html, /EventSource\('\/api\/stream'\)/);
-  const manifest = JSON.parse(fs.readFileSync('A:\\ClaudeWorkspace\\gemini-bridge\\chrome-extension\\manifest.json', 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'chrome-extension', 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.permissions.includes('sidePanel'));
   assert.equal(manifest.side_panel.default_path, 'panel.html');
@@ -165,7 +169,7 @@ for (const sessionId of [undefined, 'test-session']) {
 test('agent_resume passes explicit, inherited, and default sandbox policies to Codex', async (t) => {
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-agent-'));
   const cfg = {
-    ...loadConfig({ force: true }), allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
     agents: { codex: { executable: process.execPath, defaultSandbox: 'danger-full-access' } },
   };
   const calls = [];
@@ -208,7 +212,7 @@ test('agent_resume passes explicit, inherited, and default sandbox policies to C
 test('agent_status wait_ms long-polls until running agent task completes', async (t) => {
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-wait-'));
   const cfg = {
-    ...loadConfig({ force: true }), allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
     agents: { codex: { executable: process.execPath, defaultSandbox: 'read-only' } },
   };
   const spawnMock = t.mock.method(childProcess, 'spawn', () => {
@@ -240,7 +244,7 @@ test('agent_status wait_ms long-polls until running agent task completes', async
 
 test('OAuth PKCE flow issues working Bearer token', async () => {
   const tmpStateDir = path.join(os.tmpdir(), 'gb-oauth-' + Date.now());
-  const cfg = { ...loadConfig({ force: true }), stateDir: tmpStateDir, publicBaseUrl: 'http://127.0.0.1:0' };
+  const cfg = { ...DEFAULT_CONFIG, stateDir: tmpStateDir, publicBaseUrl: 'http://127.0.0.1:0' };
   const oauth = new OAuthManager(cfg);
   const { client_id, client_secret } = oauth.state.defaultClient;
   const passcode = oauth.state.approveSecret;
@@ -314,7 +318,7 @@ test('direct fs_* mutations and shell_run stream unified diffs to UI and merge p
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-direct-'));
   const wsDir = path.join(tmpDir, 'my-proj');
   await fsp.mkdir(wsDir, { recursive: true });
-  const cfg = { ...loadConfig({ force: true }), allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state') };
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state') };
   const reg = buildToolRegistry();
   const call = (name, args) => reg.byName.get(name).handler(args, cfg);
 

@@ -119,7 +119,7 @@ gemini-bridge/
    - 查看接入凭据：`show-credentials.cmd`
    - 健康检查：`Invoke-RestMethod http://127.0.0.1:8788/health`
 3. **Chrome 右侧边栏（与 Gemini 网页端同屏联动）**：
-   - 打开 Chrome 的 `chrome://extensions/` → 开启右上角「开发者模式」→ 点击「加载已解压的扩展程序」→ 选择 `A:\ClaudeWorkspace\gemini-bridge\chrome-extension`。
+   - 打开 Chrome 的 `chrome://extensions/` → 开启右上角「开发者模式」→ 点击「加载已解压的扩展程序」→ 选择本项目目录下的 `chrome-extension` 文件夹。
    - 用普通 Chrome 标签页打开 `https://gemini.google.com`，点击右上角扩展图标（或按 `Alt+Shift+B`）即可在右侧展开 Codex 实时执行面板（仅直连本机 `127.0.0.1:8788`，不经过公网隧道）。
 4. **扩展其他 Agent**：
    - 在 `lib/agents.mjs` 的 `ADAPTERS` 对象中新增适配器（实现 `inspect` 与 `buildCommand`），即可通过同一套 `agent_*` 工具调度 `claude`、`opencode` 等其他本地 CLI Agent。

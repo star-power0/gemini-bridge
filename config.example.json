@@ -2,7 +2,7 @@
   "port": 8788,
   "publicBaseUrl": "https://gemini-bridge.example.com",
   "allowedRoots": [
-    "A:\\ClaudeWorkspace"
+    "C:\\Projects"
   ],
   "denyNames": [
     ".env",
