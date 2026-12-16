@@ -2,6 +2,18 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8" />
+  <script id="theme-bootstrap">
+    (function () {
+      try {
+        var saved = localStorage.getItem('gb_theme');
+        var theme = saved === 'dark' || saved === 'light' ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gemini Bridge · Codex</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -9,6 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: light;
       --font-size: 15px;
       --bg: #f6f7fb;
       --surface: #ffffff;
@@ -56,9 +69,12 @@
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
       --glass: rgba(255, 255, 255, 0.88);
+      --scrollbar-thumb: #cbd5e1;
+      --scrollbar-track: transparent;
     }
 
     html[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #0b1120;
       --surface: #111827;
       --surface-elevated: #172033;
@@ -105,11 +121,30 @@
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
       --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.50), 0 2px 10px rgba(0, 0, 0, 0.35);
       --glass: rgba(17, 24, 39, 0.88);
+      --scrollbar-thumb: #3a4a66;
+      --scrollbar-track: transparent;
     }
 
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+    *::-webkit-scrollbar { width: 9px; height: 9px; }
+    *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    *::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    *::-webkit-scrollbar-thumb:hover { background-color: var(--border-strong); }
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
     body {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       font-family: 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -124,6 +159,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
+      flex: 0 0 auto;
       background: var(--glass);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -161,6 +197,38 @@
       background: #ef4444;
       box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
     }
+    .conn-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-bottom: 1px solid color-mix(in srgb, var(--err-text) 25%, transparent);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    .conn-banner[hidden] { display: none; }
+    .conn-banner-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .conn-banner-btn {
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .conn-banner-btn:hover { background: var(--surface); }
 
     .controls {
       display: flex;
@@ -401,13 +469,43 @@
 
     /* Conversation feed */
     .feed {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 14px 12px 36px;
+      width: 100%;
+      max-width: none;
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      margin: 0;
+      padding: 14px 12px 24px;
       display: flex;
       flex-direction: column;
       gap: 20px;
     }
+    .feed > .turn, .feed > .empty-state {
+      width: 100%;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .scroll-bottom-btn {
+      display: none;
+      position: fixed;
+      right: 18px;
+      bottom: calc(var(--composer-height, 126px) + 12px);
+      z-index: 55;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 11px;
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      box-shadow: var(--shadow-lg);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .scroll-bottom-btn.show { display: block; }
+    .scroll-bottom-btn:hover { border-color: var(--accent); color: var(--accent); }
     .turn {
       display: flex;
       flex-direction: column;
@@ -576,6 +674,29 @@
       padding: 6px 9px;
       border-radius: 7px;
     }
+    .tool-args {
+      margin-top: 7px;
+      color: var(--text-muted);
+      font-size: calc(var(--font-size) * 0.86);
+      word-break: break-word;
+    }
+    .tool-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 7px;
+      color: var(--text-subtle);
+      font-size: 11.5px;
+    }
+    .tool-summary-text {
+      color: var(--text-subtle);
+      font-weight: 400;
+    }
+    .tool-empty {
+      margin-top: 7px;
+      color: var(--text-subtle);
+      font-size: 12px;
+    }
 
     /* Full Markdown typography */
     .md-content { word-break: break-word; }
@@ -630,10 +751,64 @@
       padding: 0;
       font-size: inherit;
     }
+    .code-block {
+      margin: 8px 0;
+      border: 1px solid var(--term-border);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--term-bg);
+    }
+    .code-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px 4px 10px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--term-border);
+    }
+    .code-lang {
+      font-size: 10.5px;
+      color: var(--text-subtle);
+    }
+    .code-copy-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font: inherit;
+      font-size: 10.5px;
+      line-height: 1.5;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .code-copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .code-copy-btn.copied {
+      border-color: var(--ok-text);
+      color: var(--ok-text);
+    }
+    .md-content .code-block pre {
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      padding: 9px 11px;
+    }
+    .md-table-wrap {
+      width: 100%;
+      max-width: 100%;
+      margin: 8px 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
     .md-content table {
       width: 100%;
+      min-width: max-content;
       border-collapse: collapse;
-      margin: 8px 0;
+      margin: 0;
       font-size: calc(var(--font-size) * 0.88);
     }
     .md-content th, .md-content td {
@@ -917,7 +1092,7 @@
     /* Toast notification */
     .toast {
       position: fixed;
-      bottom: 16px;
+      bottom: calc(var(--composer-height, 126px) + 16px);
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       opacity: 0;
@@ -947,6 +1122,251 @@
       color: var(--text-subtle);
     }
     .empty-state h3 { margin: 0 0 8px; color: var(--text); font-size: 16px; }
+
+    /* Bottom task composer */
+    .composer-dock {
+      flex: 0 0 auto;
+      padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+    }
+    .composer-inner {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .composer-mode-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-soft);
+      flex-shrink: 0;
+    }
+    .mode-btn {
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn:hover:not(.active):not(:disabled) { color: var(--text); background: var(--surface-hover); }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .composer-workspace {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+    .composer-workspace[hidden] { display: none; }
+    .composer-workspace-label {
+      flex-shrink: 0;
+      color: var(--text-subtle);
+      font-size: 11px;
+    }
+    .composer-workspace-input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 9px;
+      font: inherit;
+      font-size: 12px;
+    }
+    .composer-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+    .composer-card:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .composer-input {
+      width: 100%;
+      min-height: 44px;
+      max-height: 140px;
+      resize: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: calc(var(--font-size) * 0.95);
+      line-height: 1.5;
+      padding: 2px 0;
+      overflow-y: hidden;
+    }
+    .composer-input::placeholder { color: var(--text-subtle); }
+    .composer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .composer-options {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 220px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .composer-select-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1 1 130px;
+      min-width: 0;
+    }
+    .composer-option-label {
+      flex-shrink: 0;
+      color: var(--text-subtle);
+      font-size: 11px;
+    }
+    .composer-select {
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 8px;
+      font: inherit;
+      font-size: 12px;
+    }
+    .composer-select:disabled { opacity: 0.55; }
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .send-stop-btn {
+      min-width: 68px;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--accent);
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--surface);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .send-stop-btn:hover:not(:disabled) { filter: brightness(0.96); }
+    .send-stop-btn.stop {
+      background: var(--err-bg);
+      border-color: var(--err-text);
+      color: var(--err-text);
+    }
+    .send-stop-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [role="button"]:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .composer-input:focus-visible { outline: none; }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 7px 8px; gap: 5px; }
+      .topbar-row { gap: 6px; }
+      .brand { gap: 5px; font-size: 13px; }
+      .controls { gap: 4px; }
+      .switcher { max-width: 205px; }
+      .switcher-count { display: none; }
+      .meta-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .meta-bar::-webkit-scrollbar { display: none; }
+      .meta-bar > * {
+        flex: 0 0 auto;
+        max-width: 72vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .feed {
+        padding: 10px 8px 18px;
+        gap: 14px;
+        scrollbar-gutter: auto;
+      }
+      .turn { gap: 9px; }
+      .turn + .turn { padding-top: 12px; }
+      .msg-user { max-width: 100%; padding: 9px 11px; }
+      .assistant-prose { padding: 10px 11px; }
+      .step-summary { padding: 6px 9px; }
+      .step-detail { padding: 8px 9px 9px; }
+      .composer-dock { padding: 6px 8px max(8px, env(safe-area-inset-bottom)); }
+      .composer-card { padding: 7px 8px; }
+      .scroll-bottom-btn { right: 12px; }
+      .empty-state { padding: 38px 12px; }
+    }
+    @media (max-width: 420px) {
+      .topbar { padding: 6px; }
+      .brand > span:last-child { display: none; }
+      .font-group { display: none; }
+      .switcher { max-width: none; flex: 1 1 auto; }
+      .switcher-btn { padding: 4px 7px; }
+      .icon-btn { padding: 4px 6px; }
+      .feed { padding-left: 6px; padding-right: 6px; gap: 12px; }
+      .msg-user, .assistant-prose { border-radius: 11px; }
+      .composer-mode-row { gap: 5px; }
+      .composer-options { flex: 1 1 100%; gap: 5px; }
+      .composer-option-label { display: none; }
+      .composer-select-wrap { flex: 1 1 120px; }
+      .composer-select { padding: 5px 6px; }
+      .send-stop-btn { min-width: 58px; height: 30px; padding: 0 9px; }
+      .meta-bar > * { max-width: 76vw; }
+    }
   </style>
 </head>
 <body>
@@ -976,13 +1396,52 @@
           <span id="fontVal" class="font-val">15</span>
           <button id="fontIncBtn" class="font-btn" type="button" aria-label="增大字号">A+</button>
         </div>
-        <button id="themeBtn" class="icon-btn" type="button" title="切换浅/深色">🌙</button>
+        <button id="themeBtn" class="icon-btn" type="button" title="切换浅/深色" aria-label="切换浅深色主题">🌙</button>
       </div>
     </div>
     <div id="metaBar" class="meta-bar"></div>
   </header>
 
+  <div id="connBanner" class="conn-banner" role="alert" hidden>
+    <span id="connBannerText" class="conn-banner-text">实时连接已断开，正在重连…</span>
+    <button id="reconnectBtn" class="conn-banner-btn" type="button">立即重连</button>
+  </div>
+
   <main id="app" class="feed"></main>
+  <button id="scrollBottomBtn" class="scroll-bottom-btn" type="button" aria-label="回到底部">↓ 回到底部</button>
+
+  <footer id="composerDock" class="composer-dock">
+    <div class="composer-inner">
+      <div class="composer-mode-row">
+        <div class="mode-switch" role="group" aria-label="任务模式">
+          <button id="modeNewBtn" class="mode-btn active" type="button" aria-pressed="true">新建任务</button>
+          <button id="modeResumeBtn" class="mode-btn" type="button" aria-pressed="false">续跑当前</button>
+        </div>
+        <div id="workspaceField" class="composer-workspace">
+          <label class="composer-workspace-label" for="workspaceInput">工作目录</label>
+          <input id="workspaceInput" class="composer-workspace-input" type="text" autocomplete="off" spellcheck="false" placeholder="输入项目目录路径" />
+        </div>
+      </div>
+      <div class="composer-card">
+        <textarea id="composerInput" class="composer-input" rows="2" placeholder="输入任务指令…" aria-label="任务指令"></textarea>
+        <div class="composer-row">
+          <div class="composer-options">
+            <label class="composer-select-wrap">
+              <span class="composer-option-label">模型</span>
+              <select id="modelSelect" class="composer-select" aria-label="模型"></select>
+            </label>
+            <label class="composer-select-wrap">
+              <span class="composer-option-label">推理</span>
+              <select id="reasoningSelect" class="composer-select" aria-label="推理强度"></select>
+            </label>
+          </div>
+          <div class="composer-actions">
+            <button id="sendStopBtn" class="send-stop-btn" type="button" aria-label="发送" title="发送">发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
 
   <div id="ctxMenu" class="ctx-menu" role="menu"></div>
   <div id="toast" class="toast"></div>
@@ -994,6 +1453,9 @@
     const fontIncBtn = document.getElementById('fontIncBtn');
     const fontValEl = document.getElementById('fontVal');
     const connDot = document.getElementById('connDot');
+    const connBanner = document.getElementById('connBanner');
+    const connBannerText = document.getElementById('connBannerText');
+    const reconnectBtn = document.getElementById('reconnectBtn');
     const switcherEl = document.getElementById('switcher');
     const switcherBtn = document.getElementById('switcherBtn');
     const switcherDot = document.getElementById('switcherDot');
@@ -1003,6 +1465,16 @@
     const switcherList = document.getElementById('switcherList');
     const metaBar = document.getElementById('metaBar');
     const appEl = document.getElementById('app');
+    const scrollBottomBtn = document.getElementById('scrollBottomBtn');
+    const composerDock = document.getElementById('composerDock');
+    const modeNewBtn = document.getElementById('modeNewBtn');
+    const modeResumeBtn = document.getElementById('modeResumeBtn');
+    const workspaceField = document.getElementById('workspaceField');
+    const workspaceInput = document.getElementById('workspaceInput');
+    const composerInput = document.getElementById('composerInput');
+    const modelSelect = document.getElementById('modelSelect');
+    const reasoningSelect = document.getElementById('reasoningSelect');
+    const sendStopBtn = document.getElementById('sendStopBtn');
     const ctxMenu = document.getElementById('ctxMenu');
     const toastEl = document.getElementById('toast');
 
@@ -1014,12 +1486,15 @@
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
     }
 
-    function setTheme(theme) {
-      htmlEl.dataset.theme = theme;
-      localStorage.setItem('gb_theme', theme);
-      themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    function setTheme(theme, { persist = true } = {}) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      htmlEl.dataset.theme = normalized;
+      if (persist) {
+        try { localStorage.setItem('gb_theme', normalized); } catch { /* storage may be unavailable */ }
+      }
+      themeBtn.textContent = normalized === 'dark' ? '☀️' : '🌙';
     }
-    setTheme(localStorage.getItem('gb_theme') || 'light');
+    setTheme(htmlEl.dataset.theme, { persist: false });
     themeBtn.addEventListener('click', () => setTheme(htmlEl.dataset.theme === 'dark' ? 'light' : 'dark'));
 
     function setFontSize(px) {
@@ -1032,13 +1507,34 @@
     fontDecBtn.addEventListener('click', () => setFontSize(Number(fontValEl.textContent) - 1));
     fontIncBtn.addEventListener('click', () => setFontSize(Number(fontValEl.textContent) + 1));
 
+    const initialTaskKey = new URLSearchParams(location.search).get('task') || null;
     const state = {
       tasks: [],
       agents: [],
-      selectedThreadKey: new URLSearchParams(location.search).get('task') || null,
+      models: [],
+      reasoningEfforts: [],
+      selectedThreadKey: initialTaskKey,
       openItems: new Set(),
+      autoOpenedToolItems: new Set(),
       expandedPrompts: new Set(),
       switcherQuery: '',
+      switcherSignature: null,
+      feedSignature: null,
+      metaSignature: null,
+      renderedThreadKey: undefined,
+      autoFollow: true,
+      eventTokenSeq: 0,
+      taskEventTs: new Map(),
+      taskEventToken: new Map(),
+      sseSeq: 0,
+      streamHadError: false,
+      composerMode: initialTaskKey ? 'resume' : 'new',
+      composerModel: '',
+      composerEffort: '',
+      workspaceEdited: false,
+      composerCatalogSignature: '',
+      sending: false,
+      stopping: false,
     };
 
     function esc(s) {
@@ -1156,7 +1652,14 @@
       const codeBlocks = [];
       const text = String(mdText).replace(/\r\n/g, '\n').replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
         const idx = codeBlocks.length;
-        codeBlocks.push(`<pre><code>${esc(code.trimEnd())}</code></pre>`);
+        const lang = String(_lang || '').trim() || 'code';
+        codeBlocks.push(`<div class="code-block">
+          <div class="code-block-head">
+            <span class="code-lang">${esc(lang)}</span>
+            <button type="button" class="code-copy-btn" data-copy-code>复制</button>
+          </div>
+          <pre><code>${esc(code.trimEnd())}</code></pre>
+        </div>`);
         return `\n@@CODEBLOCK_${idx}@@\n`;
       });
 
@@ -1232,7 +1735,7 @@
           }
           const th = headers.map((h) => `<th>${renderInlineMd(h, workspace)}</th>`).join('');
           const tb = rows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c, workspace)}</td>`).join('')}</tr>`).join('');
-          out.push(`<table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`);
+          out.push(`<div class="md-table-wrap"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`);
           continue;
         }
 
@@ -1365,14 +1868,233 @@
       return `<pre class="diff-pre">${html}</pre>`;
     }
 
+    const TOOL_EVENT_NAMES = new Set(['tool.started', 'tool.progress', 'tool.completed', 'tool.failed']);
+
+    function stringifyToolValue(value, max = 4000) {
+      if (value == null) return '';
+      let text;
+      if (typeof value === 'string') {
+        text = value;
+      } else {
+        try { text = JSON.stringify(value); } catch { text = String(value); }
+      }
+      return text.length > max ? `${text.slice(0, max)}…` : text;
+    }
+
+    // Human-readable argument summary: "key: value" pairs instead of raw JSON.
+    function formatToolArgs(value, max = 4000) {
+      if (value == null) return '';
+      let obj = value;
+      if (typeof obj === 'string') {
+        const s = obj.trim();
+        if (/^[{[]/.test(s)) {
+          try { obj = JSON.parse(s); } catch { return s; }
+        } else {
+          return s;
+        }
+      }
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return stringifyToolValue(obj, max);
+      // Path-like values are shortened to the file name for the collapsed header.
+      const parts = Object.entries(obj).map(([k, v]) => {
+        if (v == null) return null;
+        if (typeof v === 'string') {
+          const short = /[\\/]/.test(v) && !/\s/.test(v) ? v.split(/[\\/]/).pop() : v;
+          const shown = short.length > 120 ? `${short.slice(0, 117)}…` : short;
+          return `${k}: ${shown}`;
+        }
+        return `${k}: ${JSON.stringify(v)}`;
+      }).filter(Boolean);
+      const text = parts.join(' · ');
+      return text.length > max ? `${text.slice(0, max)}…` : text;
+    }
+
+    function toolDisplayName(raw) {
+      if (typeof raw === 'string') return raw;
+      if (raw && typeof raw === 'object') {
+        return raw.name || raw.tool || raw.tool_name || raw.display_name || stringifyToolValue(raw, 120);
+      }
+      return String(raw || 'tool');
+    }
+
+    function timelineItemKey(item) {
+      return item?.itemId || item?.id || item?.tool_call_id || item?.call_id || item?.tool_id || '';
+    }
+
+    function toolCallKey(item) {
+      return item?.callId || item?.call_id || item?.tool_call_id || '';
+    }
+
+    function detectToolEvent(item, ev = null) {
+      if (!item || typeof item !== 'object') return null;
+      const candidates = [item.tool_event, item.event, item.type, item.kind, ev?.event, ev?.type];
+      for (const candidate of candidates) {
+        const normalized = String(candidate || '').toLowerCase();
+        if (TOOL_EVENT_NAMES.has(normalized)) return normalized;
+      }
+      if (item.kind === 'tool' || item.tool_name || item.toolName || item.tool_call_id || item.call_id) {
+        const status = String(item.status || '').toLowerCase();
+        if (['failed', 'error', 'errored'].includes(status)) return 'tool.failed';
+        if (['completed', 'complete', 'success', 'succeeded', 'done'].includes(status)) return 'tool.completed';
+        return 'tool.started';
+      }
+      return null;
+    }
+
+    function toolOutputDelta(item, toolEvent) {
+      const explicit = item?.output_delta ?? item?.delta ?? item?.chunk ?? item?.progress_delta;
+      if (explicit != null) return stringifyToolValue(explicit, 64 * 1024);
+      if (toolEvent === 'tool.progress') {
+        return stringifyToolValue(item?.progress ?? item?.output ?? item?.text ?? '', 64 * 1024);
+      }
+      return '';
+    }
+
+    function mergeToolOutput(previous, item, toolEvent) {
+      const prev = String(previous || '');
+      if (toolEvent === 'tool.progress') {
+        const delta = toolOutputDelta(item, toolEvent);
+        if (!delta) return prev;
+        if (!prev) return delta;
+        if (delta.startsWith(prev)) return delta;
+        return prev + delta;
+      }
+      const rawOutput = item?.output ?? item?.result ?? item?.text ?? null;
+      if (rawOutput != null) {
+        const incoming = stringifyToolValue(rawOutput, 64 * 1024);
+        if (!prev) return incoming;
+        if (incoming.startsWith(prev)) return incoming;
+        if (incoming.includes(prev)) return incoming;
+        if (prev.includes(incoming)) return prev;
+        return prev + incoming;
+      }
+      return prev;
+    }
+
+    function normalizeToolItem(item, toolEvent, previous = null) {
+      const callId = toolCallKey(item) || toolCallKey(previous) || null;
+      const key = callId || timelineItemKey(item) || timelineItemKey(previous)
+        || `tool-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+      const rawArgs = item.args_summary ?? item.arguments_summary ?? item.summary
+        ?? item.args ?? item.arguments ?? item.input ?? item.params ?? item.command
+        ?? previous?.args_summary ?? '';
+      const argsSummary = stringifyToolValue(rawArgs, 4000) || previous?.args_summary || '';
+      const rawTool = item.tool_name ?? item.toolName ?? item.tool ?? item.name ?? item.title
+        ?? previous?.tool ?? 'tool';
+      const status = toolEvent === 'tool.failed' ? 'failed'
+        : toolEvent === 'tool.completed' ? 'completed'
+          : toolEvent === 'tool.progress' || toolEvent === 'tool.started' ? 'running'
+            : (item.status || previous?.status || 'running');
+      let duration = previous?.duration_ms ?? null;
+      const msValue = item.duration_ms ?? item.elapsed_ms ?? item.duration;
+      if (msValue != null && Number.isFinite(Number(msValue))) duration = Number(msValue);
+      if (item.duration_seconds != null && Number.isFinite(Number(item.duration_seconds))) {
+        duration = Number(item.duration_seconds) * 1000;
+      }
+      if (duration != null) duration = Math.max(0, duration);
+      const error = stringifyToolValue(
+        item.error ?? (toolEvent === 'tool.failed' ? item.message : previous?.error) ?? '',
+        4000,
+      );
+      return {
+        ...(previous || {}),
+        ...item,
+        itemId: key,
+        normalizedTool: true,
+        ...(callId ? { callId } : {}),
+        kind: 'tool',
+        tool_event: toolEvent || item.tool_event || previous?.tool_event || 'tool.started',
+        tool: toolDisplayName(rawTool),
+        args_summary: argsSummary,
+        args_label: formatToolArgs(rawArgs, 200) || previous?.args_label || '',
+        status,
+        duration_ms: duration,
+        output: mergeToolOutput(previous?.output, item, toolEvent),
+        ...(error ? { error } : {}),
+      };
+    }
+
+    function normalizeTimelineItems(items) {
+      const out = [];
+      if (!Array.isArray(items)) return out;
+      for (const raw of items) {
+        if (!raw || typeof raw !== 'object') continue;
+        if (raw.normalizedTool) {
+          out.push(raw);
+          continue;
+        }
+        const toolEvent = detectToolEvent(raw);
+        if (!toolEvent) {
+          out.push(raw);
+          continue;
+        }
+        const key = toolCallKey(raw) || timelineItemKey(raw);
+        let idx = key ? out.findIndex((it) => (toolCallKey(it) || timelineItemKey(it)) === key) : -1;
+        if (idx < 0 && ['tool.progress', 'tool.completed', 'tool.failed'].includes(toolEvent)) {
+          const name = toolDisplayName(raw.tool_name ?? raw.toolName ?? raw.tool ?? raw.name ?? '');
+          for (let i = out.length - 1; i >= 0; i--) {
+            if (out[i]?.kind === 'tool' && out[i]?.status === 'running'
+              && (!name || String(out[i].tool || '') === name)) {
+              idx = i;
+              break;
+            }
+          }
+        }
+        if (idx >= 0) out[idx] = normalizeToolItem(raw, toolEvent, out[idx]);
+        else out.push(normalizeToolItem(raw, toolEvent));
+      }
+      return out;
+    }
+
+    function formatToolDuration(ms) {
+      if (ms == null || !Number.isFinite(Number(ms)) || Number(ms) < 0) return '';
+      const value = Number(ms);
+      if (value < 1000) return `${Math.round(value)}ms`;
+      return `${(value / 1000).toFixed(value < 10000 ? 2 : 1)}s`;
+    }
+
     function renderCollapsedItem(item, task, idx) {
       const key = `${task.task_id}:${item.itemId || item.id || idx}`;
       const open = state.openItems.has(key);
 
+      const toolEvent = detectToolEvent(item);
+      if (item.kind === 'tool' || toolEvent) {
+        const info = item.normalizedTool ? item : normalizeToolItem(item, toolEvent || 'tool.started');
+        const running = info.status === 'running';
+        const failed = info.status === 'failed' || info.status === 'error';
+        const badgeCls = running ? 'badge-run' : failed ? 'badge-err' : 'badge-ok';
+        const statusText = running ? '运行中' : failed ? '失败' : '已完成';
+        const durationText = formatToolDuration(info.duration_ms);
+        const exitCode = info.exit_code ?? info.exitCode;
+        const exitText = exitCode != null ? `exit ${exitCode}` : '';
+        const badgeText = `${statusText}${exitText ? ` · ${exitText}` : ''}${durationText ? ` · ${durationText}` : ''}`;
+        const argsText = String(info.args_label || info.args_summary || '').replace(/\s+/g, ' ').trim();
+        const argsPreview = argsText.length > 78 ? `${argsText.slice(0, 75)}…` : argsText;
+        return `<div class="step-card tool-card ${open ? 'open' : ''}">
+          <div class="step-summary" role="button" tabindex="0" aria-expanded="${open}" data-toggle-card="${esc(key)}">
+            <div class="step-left">
+              <span class="step-caret">▶</span>
+              <span class="mono step-label">🛠 ${esc(info.tool)}${argsPreview ? `<span class="tool-summary-text"> · ${esc(argsPreview)}</span>` : ''}</span>
+            </div>
+            <span class="step-badge ${badgeCls}">${esc(badgeText)}</span>
+          </div>
+          <div class="step-detail">
+            ${info.title && info.title !== info.tool ? `<div class="tool-args">说明：${esc(info.title)}</div>` : ''}
+            ${argsText ? `<div class="tool-args">参数：<span class="mono">${esc(argsText)}</span></div>` : ''}
+            ${info.output ? `<pre class="term-pre tool-output">${esc(info.output)}</pre>` : (running ? '<div class="tool-empty">等待输出…</div>' : '')}
+            ${info.error ? `<pre class="term-pre tool-error">${esc(info.error)}</pre>` : ''}
+            <div class="tool-meta">
+              <span>状态：${esc(statusText)}</span>
+              ${exitText ? `<span>退出码：${esc(String(exitCode))}</span>` : ''}
+              ${durationText ? `<span>耗时：${esc(durationText)}</span>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }
+
       if (item.kind === 'reasoning') {
         const preview = cleanThreadTitle(item.text).slice(0, 52);
         return `<div class="step-card thinking ${open ? 'open' : ''}">
-          <div class="step-summary" data-toggle-card="${esc(key)}">
+          <div class="step-summary" role="button" tabindex="0" aria-expanded="${open}" data-toggle-card="${esc(key)}">
             <div class="step-left"><span class="step-caret">▶</span><span class="step-label">💭 思考：${esc(preview || '推理过程')}</span></div>
             ${item.status === 'running' ? '<span class="step-badge badge-run">思考中</span>' : ''}
           </div>
@@ -1384,7 +2106,7 @@
         const badgeCls = item.status === 'running' ? 'badge-run' : (item.exitCode === 0 ? 'badge-ok' : 'badge-err');
         const badgeTxt = item.status === 'running' ? '运行中' : `exit ${item.exitCode ?? '?'}`;
         return `<div class="step-card ${open ? 'open' : ''}">
-          <div class="step-summary" data-toggle-card="${esc(key)}">
+          <div class="step-summary" role="button" tabindex="0" aria-expanded="${open}" data-toggle-card="${esc(key)}">
             <div class="step-left"><span class="step-caret">▶</span><span class="mono step-label">💻 ${esc(summarizeCmdLabel(item.command))}</span></div>
             <span class="step-badge ${badgeCls}">${badgeTxt}</span>
           </div>
@@ -1404,7 +2126,7 @@
             ? `<div class="mono" style="width:100%;font-size:11.5px;color:var(--text-subtle);margin-top:4px">已自动备份：${esc(item.backup)}</div>`
             : '';
         return `<div class="step-card ${open ? 'open' : ''}">
-          <div class="step-summary" data-toggle-card="${esc(key)}">
+          <div class="step-summary" role="button" tabindex="0" aria-expanded="${open}" data-toggle-card="${esc(key)}">
             <div class="step-left"><span class="step-caret">▶</span><span class="step-label">📝 ${esc(firstLabel)}</span></div>
           </div>
           <div class="step-detail" style="display:${open ? 'flex' : 'none'};flex-wrap:wrap;gap:6px">
@@ -1416,7 +2138,7 @@
 
       if (item.kind === 'mcp_tool') {
         return `<div class="step-card ${open ? 'open' : ''}">
-          <div class="step-summary" data-toggle-card="${esc(key)}">
+          <div class="step-summary" role="button" tabindex="0" aria-expanded="${open}" data-toggle-card="${esc(key)}">
             <div class="step-left"><span class="step-caret">▶</span><span class="mono step-label">🔌 ${esc(item.title)}</span></div>
             <span class="step-badge ${item.status === 'running' ? 'badge-run' : 'badge-ok'}">${esc(item.status)}</span>
           </div>
@@ -1452,7 +2174,7 @@
           : `<div class="diff-empty-note">${f.kind === 'A' ? '新增或未追踪文件（暂无 git diff hunk）' : '无行级 diff 内容'}</div>`;
 
         return `<div class="file-item ${open ? 'open' : ''}">
-          <div class="file-row" data-toggle-card="${esc(key)}" data-file-path="${esc(f.path)}" data-workspace="${esc(turn.workspace || '')}" title="点击查看 ${esc(f.path)} 的 Diff · 右键在资源管理器中打开">
+          <div class="file-row" role="button" tabindex="0" aria-expanded="${open}" data-toggle-card="${esc(key)}" data-file-path="${esc(f.path)}" data-workspace="${esc(turn.workspace || '')}" title="点击查看 ${esc(f.path)} 的 Diff · 右键在资源管理器中打开">
             <div class="file-row-left">
               <span class="file-badge ${esc(f.kind)}">${esc(f.kind)}</span>
               <div class="file-name-wrap">
@@ -1490,7 +2212,7 @@
 
       const userBubble = isDirect ? '' : `
         <div class="msg-user-wrap">
-          <span class="msg-role-tag">🧭 Gemini 指令</span>
+          <span class="msg-role-tag">${turn.source === 'panel' ? '⌨️ 面板指令' : '🧭 Gemini 指令'}</span>
           <div class="msg-user ${isLong && !expanded ? 'clamped' : ''}">
             ${renderMarkdown(promptText, turn.workspace)}
             ${isLong ? `<button type="button" class="expand-link" data-toggle-prompt="${esc(turn.task_id)}">${expanded ? '收起指令' : '展开完整指令'}</button>` : ''}
@@ -1527,7 +2249,7 @@
         const errKey = `stderr:${turn.task_id}`;
         const errOpen = state.openItems.has(errKey);
         segments.push(`<div class="step-card ${errOpen ? 'open' : ''}">
-          <div class="step-summary" data-toggle-card="${esc(errKey)}">
+          <div class="step-summary" role="button" tabindex="0" aria-expanded="${errOpen}" data-toggle-card="${esc(errKey)}">
             <div class="step-left"><span class="step-caret">▶</span><span>⚠️ 终端 Stderr 日志</span></div>
           </div>
           <div class="step-detail"><pre class="term-pre">${esc(turn.stderr)}</pre></div>
@@ -1550,10 +2272,13 @@
 
     function renderSwitcher(threads) {
       if (!threads.length) {
-        switcherDot.className = 'status-dot completed';
-        switcherTitle.textContent = '暂无会话';
-        switcherCount.textContent = '0轮';
-        switcherList.innerHTML = '<div style="padding:18px;text-align:center;font-size:12.5px;color:var(--text-subtle)">等待首次任务…</div>';
+        if (state.switcherSignature !== 'empty') {
+          state.switcherSignature = 'empty';
+          switcherDot.className = 'status-dot completed';
+          switcherTitle.textContent = '暂无会话';
+          switcherCount.textContent = '0轮';
+          switcherList.innerHTML = '<div style="padding:18px;text-align:center;font-size:12.5px;color:var(--text-subtle)">等待首次任务…</div>';
+        }
         return;
       }
 
@@ -1569,17 +2294,38 @@
       const activeThread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey)) || threads[0];
       const activeLast = activeThread.turns[activeThread.turns.length - 1];
       const activeTitle = formatThreadTitle(activeThread, activeLast);
-      switcherDot.className = `status-dot ${activeLast.status || 'completed'}`;
-      switcherTitle.textContent = activeTitle;
-      switcherCount.textContent = activeLast.agent === 'gemini-direct'
-        ? `${activeThread.turns.reduce((n, t) => n + (t.timeline?.length || 0), 0)}步`
-        : `${activeThread.turns.length}轮`;
-
       const q = state.switcherQuery.trim().toLowerCase();
       const filtered = q ? threads.filter((th) => {
         const text = th.turns.map((t) => `${t.prompt_preview} ${t.model} ${t.workspace}`).join(' ').toLowerCase();
         return text.includes(q);
       }) : threads;
+      const signature = JSON.stringify([
+        state.selectedThreadKey,
+        q,
+        threads.map((th) => {
+          const last = th.turns[th.turns.length - 1];
+          return [
+            th.key,
+            th.turns.length,
+            last.task_id,
+            last.status,
+            last.agent,
+            last.model,
+            last.reasoning_effort,
+            last.workspace,
+            last.started_at,
+            cleanThreadTitle(th.turns[0].prompt_preview || th.turns[0].prompt).slice(0, 200),
+          ];
+        }),
+      ]);
+      if (state.switcherSignature === signature) return;
+      state.switcherSignature = signature;
+
+      switcherDot.className = `status-dot ${activeLast.status || 'completed'}`;
+      switcherTitle.textContent = activeTitle;
+      switcherCount.textContent = activeLast.agent === 'gemini-direct'
+        ? `${activeThread.turns.reduce((n, t) => n + (t.timeline?.length || 0), 0)}步`
+        : `${activeThread.turns.length}轮`;
 
       if (!filtered.length) {
         switcherList.innerHTML = '<div style="padding:16px;text-align:center;font-size:12.5px;color:var(--text-subtle)">无匹配会话</div>';
@@ -1608,22 +2354,110 @@
       }).join('');
     }
 
-    function render() {
+    function isNearBottom() {
+      return appEl.scrollHeight - appEl.scrollTop - appEl.clientHeight <= 80;
+    }
+
+    function updateScrollBottomButton() {
+      const show = appEl.scrollHeight - appEl.scrollTop - appEl.clientHeight > 80;
+      scrollBottomBtn.classList.toggle('show', show);
+    }
+
+    function activeFeedSignature(thread) {
+      const lazy = [...state.openItems].sort().join(',') + '|' + [...state.expandedPrompts].sort().join(',');
+      if (!thread) {
+        const codex = state.agents.find((a) => a.name === 'codex');
+        return `empty|${lazy}|${JSON.stringify(codex?.configSummary || null)}`;
+      }
+      const turns = thread.turns.map((t) => JSON.stringify([
+        t.task_id ?? null,
+        t.agent ?? null,
+        t.status ?? null,
+        t.model ?? null,
+        t.reasoning_effort ?? null,
+        t.workspace ?? '',
+        t.prompt ?? '',
+        t.prompt_preview ?? '',
+        t.last_message ?? '',
+        t.stderr ?? '',
+        t.git ?? null,
+        t.file_changes ?? null,
+        t.timeline ?? [],
+      ])).join('\n');
+      return `${thread.key}\n${lazy}\n${turns}`;
+    }
+
+    function activeMetaSignature(thread) {
+      if (!thread) return 'empty';
+      const last = thread.turns[thread.turns.length - 1];
+      const totalTokens = thread.turns.reduce((acc, t) => ({
+        input_tokens: acc.input_tokens + (t.summary?.usage?.input_tokens || 0),
+        output_tokens: acc.output_tokens + (t.summary?.usage?.output_tokens || 0),
+      }), { input_tokens: 0, output_tokens: 0 });
+      return JSON.stringify([
+        thread.key,
+        last.status,
+        last.agent,
+        last.model,
+        last.reasoning_effort,
+        last.workspace,
+        totalTokens,
+      ]);
+    }
+
+    function render({ followNew = false } = {}) {
       const threads = getThreads();
       renderSwitcher(threads);
       const thread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey));
+      const threadKey = thread?.key || null;
+      const threadChanged = state.renderedThreadKey !== threadKey;
+      const signature = activeFeedSignature(thread);
+      const feedChanged = signature !== state.feedSignature;
+      const previousScrollTop = appEl.scrollTop;
+      const wasNearBottom = isNearBottom();
+      const shouldFollow = feedChanged && (threadChanged || (followNew && wasNearBottom));
+
+      if (threadChanged) {
+        const last = thread?.turns[thread.turns.length - 1];
+        if (last) {
+          if (state.composerMode === 'resume' && last.agent !== 'gemini-direct') {
+            state.composerModel = last.model || '';
+            state.composerEffort = last.reasoning_effort || '';
+            renderComposerCatalog({ force: true });
+          }
+          if (state.composerMode === 'new' && !state.workspaceEdited && last.workspace) {
+            workspaceInput.value = last.workspace || '';
+          }
+        }
+        state.renderedThreadKey = threadKey;
+      }
 
       if (!thread) {
-        metaBar.innerHTML = '';
-        const codex = state.agents.find((a) => a.name === 'codex');
-        const info = codex?.configSummary
-          ? `<p class="mono" style="font-size:12.5px">默认模型：${esc(codex.configSummary.model || 'default')} (${esc(codex.configSummary.model_reasoning_effort || 'default')})</p>`
-          : '';
-        appEl.innerHTML = `<div class="empty-state">
-          <h3>等待 Gemini 指挥 Codex…</h3>
-          <p>在左侧与 Gemini 确定方案并让它派发任务后，这里会以对话形式实时呈现。</p>
-          ${info}
-        </div>`;
+        if (state.metaSignature !== 'empty') {
+          state.metaSignature = 'empty';
+          metaBar.innerHTML = '';
+        }
+        if (feedChanged) {
+          const codex = state.agents.find((a) => a.name === 'codex');
+          const info = codex?.configSummary
+            ? `<p class="mono" style="font-size:12.5px">默认模型：${esc(codex.configSummary.model || 'default')} (${esc(codex.configSummary.model_reasoning_effort || 'default')})</p>`
+            : '';
+          appEl.innerHTML = `<div class="empty-state">
+            <h3>等待 Gemini 指挥 Codex…</h3>
+            <p>在左侧与 Gemini 确定方案并让它派发任务后，这里会以对话形式实时呈现。</p>
+            ${info}
+          </div>`;
+          state.feedSignature = signature;
+          if (shouldFollow) {
+            appEl.scrollTop = appEl.scrollHeight;
+            state.autoFollow = true;
+          } else {
+            appEl.scrollTop = previousScrollTop;
+            state.autoFollow = isNearBottom();
+          }
+        }
+        updateScrollBottomButton();
+        syncComposerControls();
         return;
       }
 
@@ -1634,16 +2468,32 @@
         output_tokens: acc.output_tokens + (t.summary?.usage?.output_tokens || 0),
       }), { input_tokens: 0, output_tokens: 0 });
 
-      metaBar.innerHTML = `
-        <span class="pill ${esc(last.status)}">${last.status === 'running' ? '<span class="pulse"></span>运行中' : esc(last.status)}</span>
-        <span class="pill mono">${last.agent === 'gemini-direct' ? '✨ Gemini 直连' : esc(last.model || 'default')}</span>
-        ${last.reasoning_effort ? `<span class="pill">${esc(last.reasoning_effort)}</span>` : ''}
-        <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
-        ${totalTokens.input_tokens ? `<span class="mono">${formatTokens(totalTokens)}</span>` : ''}
-        <button type="button" class="file-pill" data-file-path="${esc(last.workspace)}" data-workspace="${esc(last.workspace)}" title="点击或右键在资源管理器中打开工作区" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(last.workspace)}</button>
-      `;
+      const metaSignature = activeMetaSignature(thread);
+      if (state.metaSignature !== metaSignature) {
+        state.metaSignature = metaSignature;
+        metaBar.innerHTML = `
+          <span class="pill ${esc(last.status)}">${last.status === 'running' ? '<span class="pulse"></span>运行中' : esc(last.status)}</span>
+          <span class="pill mono">${last.agent === 'gemini-direct' ? '✨ Gemini 直连' : esc(last.model || 'default')}</span>
+          ${last.reasoning_effort ? `<span class="pill">${esc(last.reasoning_effort)}</span>` : ''}
+          <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
+          ${totalTokens.input_tokens ? `<span class="mono">${formatTokens(totalTokens)}</span>` : ''}
+          <button type="button" class="file-pill" data-file-path="${esc(last.workspace)}" data-workspace="${esc(last.workspace)}" title="点击或右键在资源管理器中打开工作区" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(last.workspace)}</button>
+        `;
+      }
 
-      appEl.innerHTML = thread.turns.map(renderTurn).join('');
+      if (feedChanged) {
+        appEl.innerHTML = thread.turns.map(renderTurn).join('');
+        state.feedSignature = signature;
+        if (shouldFollow) {
+          appEl.scrollTop = appEl.scrollHeight;
+          state.autoFollow = true;
+        } else {
+          appEl.scrollTop = previousScrollTop;
+          state.autoFollow = isNearBottom();
+        }
+      }
+      updateScrollBottomButton();
+      syncComposerControls();
     }
 
     async function openInExplorer(filePath, workspace) {
@@ -1668,9 +2518,25 @@
       try {
         await navigator.clipboard.writeText(text);
         showToast(`已复制${label}`);
+        return true;
       } catch {
         showToast('复制失败，请检查剪贴板权限');
+        return false;
       }
+    }
+
+    async function copyCodeBlock(btn) {
+      const code = btn.closest('.code-block')?.querySelector('pre code');
+      if (!code) return;
+      if (!(await copyText(code.textContent || '', '代码'))) return;
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      clearTimeout(btn._copiedTimer);
+      btn._copiedTimer = setTimeout(() => {
+        if (!btn.isConnected) return;
+        btn.textContent = '复制';
+        btn.classList.remove('copied');
+      }, 1400);
     }
 
     function openContextMenu(x, y, filePath, workspace) {
@@ -1700,10 +2566,24 @@
       switcherBtn.setAttribute('aria-expanded', 'false');
     }
 
+    function positionSwitcherPopover() {
+      const popover = document.getElementById('switcherPopover');
+      const rect = switcherBtn.getBoundingClientRect();
+      const width = Math.min(372, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+      const top = Math.min(rect.bottom + 6, window.innerHeight - 140);
+      popover.style.top = `${Math.max(8, top)}px`;
+      popover.style.left = `${left}px`;
+      popover.style.right = 'auto';
+      popover.style.width = `${width}px`;
+      popover.style.maxHeight = `${Math.max(160, Math.min(440, window.innerHeight - top - 12))}px`;
+    }
+
     switcherBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       closeContextMenu();
       const next = !switcherEl.classList.contains('open');
+      if (next) positionSwitcherPopover();
       switcherEl.classList.toggle('open', next);
       switcherBtn.setAttribute('aria-expanded', String(next));
       if (next) {
@@ -1720,6 +2600,7 @@
     switcherList.addEventListener('click', (e) => {
       const opt = e.target.closest('[data-select-thread]');
       if (!opt) return;
+      state.workspaceEdited = false;
       state.selectedThreadKey = opt.dataset.selectThread;
       closeSwitcher();
       render();
@@ -1728,6 +2609,13 @@
     document.addEventListener('click', (e) => {
       if (!switcherEl.contains(e.target)) closeSwitcher();
       if (!ctxMenu.contains(e.target)) closeContextMenu();
+
+      const copyCodeBtn = e.target.closest('[data-copy-code]');
+      if (copyCodeBtn) {
+        e.stopPropagation();
+        copyCodeBlock(copyCodeBtn);
+        return;
+      }
 
       const revealBtn = e.target.closest('[data-reveal-path]');
       if (revealBtn) {
@@ -1781,70 +2669,567 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button, input, select, textarea')) {
+        const toggle = e.target.closest('[data-toggle-card], [data-toggle-prompt]');
+        if (toggle) {
+          e.preventDefault();
+          toggle.click();
+          return;
+        }
+      }
       if (e.key === 'Escape') {
         closeSwitcher();
         closeContextMenu();
       }
     });
 
-    function upsertTask(incoming, { selectIfNew = false } = {}) {
-      const idx = state.tasks.findIndex((t) => t.task_id === incoming.task_id);
-      if (idx >= 0) {
-        state.tasks[idx] = { ...state.tasks[idx], ...incoming };
-      } else {
-        state.tasks.unshift(incoming);
-        if (selectIfNew || !state.selectedThreadKey) {
-          state.selectedThreadKey = incoming.session_id || incoming.task_id;
-        }
-      }
-      render();
+    function normalizeTaskRecord(task) {
+      if (!task || typeof task !== 'object' || !Array.isArray(task.timeline)) return task;
+      return { ...task, timeline: normalizeTimelineItems(task.timeline) };
     }
 
-    fetch('/api/agents').then((r) => r.json()).then((d) => {
-      state.agents = d.agents || [];
-      render();
-    }).catch(() => {});
+    function currentActiveThread() {
+      const threads = getThreads();
+      return threads.find((th) => th.key === state.selectedThreadKey
+        || th.turns.some((t) => t.task_id === state.selectedThreadKey)) || null;
+    }
 
-    const es = new EventSource('/api/stream');
-    es.onopen = () => connDot.classList.remove('offline');
-    es.onerror = () => connDot.classList.add('offline');
-    es.addEventListener('snapshot', (e) => {
-      const data = JSON.parse(e.data);
-      state.tasks = data.tasks || [];
-      render();
+    function activeLastTask() {
+      const thread = currentActiveThread();
+      return thread?.turns[thread.turns.length - 1] || null;
+    }
+
+    function modelIdOf(model) {
+      return model?.id || model?.slug || model?.model || '';
+    }
+
+    function reasoningLevelsFor(modelId) {
+      const model = (state.models || []).find((item) => modelIdOf(item) === modelId);
+      const modelLevels = Array.isArray(model?.supported_reasoning_efforts)
+        ? model.supported_reasoning_efforts.filter(Boolean) : [];
+      const levels = modelLevels.length ? modelLevels : (state.reasoningEfforts || []);
+      return [...new Set(levels.filter(Boolean))];
+    }
+
+    function renderComposerCatalog({ force = false } = {}) {
+      const models = Array.isArray(state.models) ? state.models : [];
+      const globalEfforts = Array.isArray(state.reasoningEfforts) ? state.reasoningEfforts : [];
+      const currentSig = JSON.stringify([models, globalEfforts, state.composerModel, state.composerEffort]);
+      if (!force && currentSig === state.composerCatalogSignature) return;
+
+      const options = [];
+      for (const model of models) {
+        const id = modelIdOf(model);
+        if (!id || options.some((o) => o.id === id)) continue;
+        const display = model.display_name || model.displayName || id;
+        options.push({ id, label: display && display !== id ? `${display} (${id})` : id });
+      }
+      if (options.length && !options.some((o) => o.id === state.composerModel)) {
+        state.composerModel = options[0].id;
+      }
+      modelSelect.innerHTML = options.length
+        ? options.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')
+        : `<option value="${esc(state.composerModel)}">${esc(state.composerModel || '默认模型')}</option>`;
+      modelSelect.value = state.composerModel;
+
+      const activeModel = models.find((model) => modelIdOf(model) === state.composerModel);
+      const levels = reasoningLevelsFor(state.composerModel);
+      const defaultEffort = activeModel?.default_reasoning_effort || '';
+      if (levels.length && state.composerEffort && !levels.includes(state.composerEffort)) {
+        state.composerEffort = '';
+      }
+      const visibleEfforts = levels.length ? levels : (state.composerEffort ? [state.composerEffort] : []);
+      reasoningSelect.innerHTML = [
+        `<option value="">默认${defaultEffort ? ` (${esc(defaultEffort)})` : ''}</option>`,
+        ...visibleEfforts.map((level) => `<option value="${esc(level)}">${esc(level)}</option>`),
+      ].join('');
+      reasoningSelect.value = state.composerEffort;
+
+      state.composerCatalogSignature = JSON.stringify([models, globalEfforts, state.composerModel, state.composerEffort]);
+    }
+
+    function syncComposerControls() {
+      const active = currentActiveThread();
+      const last = active?.turns[active.turns.length - 1] || null;
+      const canResume = Boolean(last && last.agent !== 'gemini-direct');
+      if (state.composerMode === 'resume' && !canResume) state.composerMode = 'new';
+      const isNew = state.composerMode === 'new';
+      const busy = state.sending || state.stopping;
+      modeNewBtn.classList.toggle('active', isNew);
+      modeNewBtn.setAttribute('aria-pressed', String(isNew));
+      modeResumeBtn.classList.toggle('active', !isNew);
+      modeResumeBtn.setAttribute('aria-pressed', String(!isNew));
+      modeNewBtn.disabled = busy;
+      modeResumeBtn.disabled = busy || !canResume;
+      modeResumeBtn.title = canResume ? '续跑当前选中的任务' : '请先选择一个 Codex 任务';
+      workspaceField.hidden = !isNew;
+
+      const running = !isNew && last?.status === 'running';
+      sendStopBtn.classList.toggle('stop', running);
+      if (state.sending) sendStopBtn.textContent = '发送中';
+      else if (state.stopping) sendStopBtn.textContent = '停止中';
+      else sendStopBtn.textContent = running ? '停止' : '发送';
+      sendStopBtn.setAttribute('aria-label', state.stopping ? '正在停止' : running ? '停止任务' : '发送任务');
+      sendStopBtn.title = state.stopping ? '正在停止当前任务…' : running ? '停止当前任务' : '发送任务';
+      const promptReady = composerInput.value.trim().length > 0;
+      const targetReady = isNew ? workspaceInput.value.trim().length > 0 : canResume;
+      sendStopBtn.disabled = busy || (!running && (!promptReady || !targetReady));
+    }
+
+    function resizeComposer() {
+      composerInput.style.height = 'auto';
+      const height = Math.min(140, Math.max(44, composerInput.scrollHeight));
+      composerInput.style.height = `${height}px`;
+      composerInput.style.overflowY = composerInput.scrollHeight > 140 ? 'auto' : 'hidden';
+      htmlEl.style.setProperty('--composer-height', `${composerDock.offsetHeight}px`);
+      updateScrollBottomButton();
+    }
+
+    const TASK_API = {
+      create: '/api/tasks',
+      resume: (taskId) => `/api/tasks/${encodeURIComponent(taskId)}/resume`,
+      stop: (taskId) => `/api/tasks/${encodeURIComponent(taskId)}/stop`,
+    };
+
+    async function requestJson(path, options = {}) {
+      const response = await fetch(path, options);
+      let data = {};
+      try { data = await response.json(); } catch { data = {}; }
+      if (!response.ok) throw new Error(data.error || data.message || `HTTP ${response.status}`);
+      return data;
+    }
+
+    function createTaskRequest(payload) {
+      return requestJson(TASK_API.create, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    function resumeTaskRequest(taskId, payload) {
+      return requestJson(TASK_API.resume(taskId), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    function stopTaskRequest(taskId) {
+      return requestJson(TASK_API.stop(taskId), { method: 'POST' });
+    }
+
+    async function loadModels() {
+      try {
+        const data = await requestJson('/api/models');
+        state.models = Array.isArray(data.models) ? data.models : [];
+        state.reasoningEfforts = Array.isArray(data.reasoning_efforts) ? data.reasoning_efforts : [];
+        renderComposerCatalog();
+        syncComposerControls();
+      } catch { /* keep existing model catalog on transient failures */ }
+    }
+
+    async function loadAgents() {
+      try {
+        const data = await requestJson('/api/agents');
+        state.agents = Array.isArray(data.agents) ? data.agents : [];
+        render();
+      } catch { /* keep existing agent summary on transient failures */ }
+    }
+
+    async function loadTasksFromApi() {
+      const seq = state.sseSeq;
+      try {
+        const data = await requestJson('/api/tasks');
+        if (seq !== state.sseSeq) return;
+        state.taskEventTs.clear();
+        state.taskEventToken.clear();
+        state.tasks = (Array.isArray(data.tasks) ? data.tasks : []).map(normalizeTaskRecord);
+        render();
+      } catch { /* SSE snapshot remains the primary source */ }
+    }
+
+    function refreshData() {
+      void loadModels();
+      void loadAgents();
+      void loadTasksFromApi();
+    }
+
+    function setComposerMode(mode) {
+      const last = activeLastTask();
+      if (mode === 'resume' && (!last || last.agent === 'gemini-direct')) {
+        showToast('请先选择一个 Codex 任务');
+        return;
+      }
+      state.composerMode = mode === 'resume' ? 'resume' : 'new';
+      if (state.composerMode === 'resume') {
+        state.composerModel = last.model || state.composerModel;
+        state.composerEffort = last.reasoning_effort || '';
+        renderComposerCatalog({ force: true });
+      } else {
+        if (!state.workspaceEdited && last?.workspace) workspaceInput.value = last.workspace;
+      }
+      syncComposerControls();
+      resizeComposer();
+    }
+
+    function adoptSubmittedTask(result, { mode, prompt, payload, workspace, previousThread }) {
+      const submitted = result?.task && typeof result.task === 'object' ? result.task : (result || {});
+      const taskId = submitted.task_id || submitted.id;
+      if (!taskId) return;
+      const existing = state.tasks.find((t) => t.task_id === taskId);
+      const sessionId = submitted.session_id || (mode === 'resume' ? (previousThread?.session_id || null) : null);
+      if (!existing) {
+        state.tasks.unshift({
+          ...submitted,
+          task_id: taskId,
+          agent: submitted.agent || 'codex',
+          workspace: submitted.workspace || workspace || '',
+          prompt: submitted.prompt || prompt,
+          prompt_preview: submitted.prompt_preview || prompt.slice(0, 200),
+          status: submitted.status || 'running',
+          session_id: sessionId,
+          model: submitted.model ?? payload.model ?? null,
+          reasoning_effort: submitted.reasoning_effort ?? payload.reasoning_effort ?? null,
+          exit_code: submitted.exit_code ?? null,
+          started_at: submitted.started_at || Date.now(),
+          finished_at: submitted.finished_at || null,
+          elapsed_ms: submitted.elapsed_ms || 0,
+          summary: submitted.summary || { usage: null },
+          timeline: Array.isArray(submitted.timeline) ? normalizeTimelineItems(submitted.timeline) : [],
+        });
+      } else {
+        const idx = state.tasks.findIndex((t) => t.task_id === taskId);
+        state.tasks[idx] = {
+          ...submitted,
+          ...existing,
+          timeline: Array.isArray(existing.timeline) && existing.timeline.length
+            ? existing.timeline
+            : (Array.isArray(submitted.timeline) ? normalizeTimelineItems(submitted.timeline) : []),
+        };
+      }
+      const saved = state.tasks.find((t) => t.task_id === taskId);
+      state.selectedThreadKey = saved?.session_id || sessionId || taskId;
+      state.composerMode = 'resume';
+      state.autoFollow = true;
+    }
+
+    async function submitComposer() {
+      const prompt = composerInput.value.trim();
+      if (!prompt || state.sending || state.stopping) return;
+      const basePayload = { prompt };
+      if (state.composerModel) basePayload.model = state.composerModel;
+      if (state.composerEffort) basePayload.reasoning_effort = state.composerEffort;
+      const mode = state.composerMode;
+      const previousThread = currentActiveThread();
+      const previousLast = previousThread?.turns[previousThread.turns.length - 1] || null;
+      let workspace = '';
+      let payload;
+      let request;
+
+      if (mode === 'resume') {
+        if (!previousLast) {
+          showToast('请先选择一个任务');
+          return;
+        }
+        if (previousLast.agent === 'gemini-direct') {
+          showToast('Gemini 直连任务无需续跑');
+          return;
+        }
+        if (previousLast.status === 'running') {
+          showToast('任务运行中，请先停止');
+          return;
+        }
+        payload = { ...basePayload, wait_ms: 0 };
+        workspace = previousLast.workspace || '';
+        request = () => resumeTaskRequest(previousLast.task_id, payload);
+      } else {
+        workspace = workspaceInput.value.trim();
+        if (!workspace) {
+          showToast('请输入工作目录');
+          workspaceInput.focus();
+          return;
+        }
+        payload = { ...basePayload, workspace, wait_ms: 0 };
+        request = () => createTaskRequest(payload);
+      }
+
+      state.sending = true;
+      syncComposerControls();
+      try {
+        const result = await request();
+        adoptSubmittedTask(result, { mode, prompt, payload, workspace, previousThread });
+        composerInput.value = '';
+        resizeComposer();
+        render({ followNew: true });
+        requestAnimationFrame(() => {
+          appEl.scrollTop = appEl.scrollHeight;
+          state.autoFollow = true;
+          updateScrollBottomButton();
+        });
+      } catch (err) {
+        showToast(`发送失败：${err.message || err}`);
+      } finally {
+        state.sending = false;
+        syncComposerControls();
+      }
+    }
+
+    async function stopCurrentTask() {
+      const last = activeLastTask();
+      if (!last || last.status !== 'running' || state.stopping) return;
+      state.stopping = true;
+      syncComposerControls();
+      try {
+        await stopTaskRequest(last.task_id);
+        showToast('已请求停止任务');
+      } catch (err) {
+        showToast(`停止失败：${err.message || err}`);
+      } finally {
+        state.stopping = false;
+        syncComposerControls();
+      }
+    }
+
+    modeNewBtn.addEventListener('click', () => setComposerMode('new'));
+    modeResumeBtn.addEventListener('click', () => setComposerMode('resume'));
+    modelSelect.addEventListener('change', () => {
+      state.composerModel = modelSelect.value;
+      const levels = reasoningLevelsFor(state.composerModel);
+      if (state.composerEffort && levels.length && !levels.includes(state.composerEffort)) {
+        state.composerEffort = '';
+      }
+      renderComposerCatalog({ force: true });
+      syncComposerControls();
     });
-    es.addEventListener('task.created', (e) => {
-      const ev = JSON.parse(e.data);
-      upsertTask({ ...ev.task, timeline: [] }, { selectIfNew: true });
+    reasoningSelect.addEventListener('change', () => {
+      state.composerEffort = reasoningSelect.value;
+      syncComposerControls();
     });
-    es.addEventListener('task.updated', (e) => {
-      const ev = JSON.parse(e.data);
-      fetch(`/api/tasks/${encodeURIComponent(ev.task.task_id)}`)
-        .then((r) => r.json())
-        .then((d) => { if (d.task) upsertTask(d.task); })
-        .catch(() => upsertTask(ev.task));
+    workspaceInput.addEventListener('input', () => {
+      state.workspaceEdited = true;
+      syncComposerControls();
     });
-    es.addEventListener('task.item', (e) => {
-      const ev = JSON.parse(e.data);
-      let task = state.tasks.find((t) => t.task_id === ev.task.task_id);
+    workspaceInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        composerInput.focus();
+      }
+    });
+    composerInput.addEventListener('input', () => {
+      resizeComposer();
+      syncComposerControls();
+    });
+    composerInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      if (state.composerMode === 'resume' && activeLastTask()?.status === 'running') return;
+      if (!sendStopBtn.disabled) void submitComposer();
+    });
+    sendStopBtn.addEventListener('click', () => {
+      if (state.composerMode === 'resume' && activeLastTask()?.status === 'running') {
+        void stopCurrentTask();
+      } else {
+        void submitComposer();
+      }
+    });
+
+    appEl.addEventListener('scroll', () => {
+      state.autoFollow = isNearBottom();
+      updateScrollBottomButton();
+    }, { passive: true });
+    scrollBottomBtn.addEventListener('click', () => {
+      state.autoFollow = true;
+      appEl.scrollTo({ top: appEl.scrollHeight, behavior: 'smooth' });
+      scrollBottomBtn.classList.remove('show');
+    });
+
+    function upsertTask(incoming, { selectIfNew = false } = {}) {
+      const record = normalizeTaskRecord(incoming);
+      const idx = state.tasks.findIndex((t) => t.task_id === record.task_id);
+      if (idx >= 0) {
+        state.tasks[idx] = { ...state.tasks[idx], ...record };
+      } else {
+        state.tasks.unshift(record);
+        if (selectIfNew || !state.selectedThreadKey) {
+          state.selectedThreadKey = record.session_id || record.task_id;
+        }
+      }
+      render({ followNew: true });
+    }
+
+    function acceptTaskEvent(taskId, ev) {
+      const rawTs = ev?.ts || ev?.item?.ts || 0;
+      const stamp = Date.parse(rawTs) || Number(rawTs) || 0;
+      const previousStamp = state.taskEventTs.get(taskId) || 0;
+      if (stamp && stamp < previousStamp) return null;
+      if (stamp && stamp > previousStamp) state.taskEventTs.set(taskId, stamp);
+      const token = ++state.eventTokenSeq;
+      state.taskEventToken.set(taskId, token);
+      return { token, stamp };
+    }
+
+    function isTaskEventCurrent(taskId, token) {
+      return state.taskEventToken.get(taskId) === token;
+    }
+
+    function applyTaskItemEvent(ev) {
+      if (!ev?.task?.task_id || !ev.item) return;
+      const taskId = ev.task.task_id;
+      const ticket = acceptTaskEvent(taskId, ev);
+      if (!ticket) return;
+      let task = state.tasks.find((t) => t.task_id === taskId);
       if (!task) {
-        task = { ...ev.task, timeline: [] };
+        task = { ...normalizeTaskRecord(ev.task), timeline: [] };
         state.tasks.unshift(task);
-        state.selectedThreadKey = task.session_id || task.task_id;
+        if (!state.selectedThreadKey) state.selectedThreadKey = task.session_id || task.task_id;
       } else {
         Object.assign(task, ev.task);
       }
-      task.timeline ||= [];
-      const key = ev.item.itemId || ev.item.id;
-      const i = key ? task.timeline.findIndex((x) => (x.itemId || x.id) === key) : -1;
-      if (i >= 0) task.timeline[i] = ev.item;
-      else task.timeline.push(ev.item);
-      render();
+      task.timeline = Array.isArray(task.timeline) ? task.timeline : [];
+
+      const incoming = ev.item;
+      const toolEvent = detectToolEvent(incoming, ev);
+      if (toolEvent) {
+        const key = toolCallKey(incoming) || timelineItemKey(incoming);
+        let idx = key ? task.timeline.findIndex((it) => (toolCallKey(it) || timelineItemKey(it)) === key) : -1;
+        if (idx < 0 && ['tool.progress', 'tool.completed', 'tool.failed'].includes(toolEvent)) {
+          const name = toolDisplayName(incoming.tool_name ?? incoming.toolName ?? incoming.tool ?? incoming.name ?? '');
+          for (let i = task.timeline.length - 1; i >= 0; i--) {
+            if (task.timeline[i]?.kind === 'tool' && task.timeline[i]?.status === 'running'
+              && (!name || String(task.timeline[i].tool || '') === name)) {
+              idx = i;
+              break;
+            }
+          }
+        }
+        let normalized;
+        if (idx >= 0) {
+          const previous = task.timeline[idx];
+          normalized = normalizeToolItem(incoming, toolEvent, previous);
+          normalized.itemId = toolCallKey(previous) || timelineItemKey(previous) || normalized.itemId;
+          task.timeline[idx] = normalized;
+        } else {
+          normalized = normalizeToolItem(incoming, toolEvent);
+          task.timeline.push(normalized);
+        }
+        const cardKey = `${taskId}:${normalized.itemId}`;
+        const shouldAutoOpen = toolEvent === 'tool.progress'
+          || (toolEvent === 'tool.started' && /shell|command/i.test(String(normalized.tool || '')));
+        if (shouldAutoOpen && !state.autoOpenedToolItems.has(cardKey)) {
+          state.autoOpenedToolItems.add(cardKey);
+          state.openItems.add(cardKey);
+        }
+      } else {
+        const key = timelineItemKey(incoming);
+        const i = key ? task.timeline.findIndex((it) => timelineItemKey(it) === key) : -1;
+        if (i >= 0) task.timeline[i] = incoming;
+        else task.timeline.push(incoming);
+      }
+      render({ followNew: true });
+    }
+
+    let es = null;
+
+    function parseSseEvent(e) {
+      try {
+        state.sseSeq += 1;
+        return JSON.parse(e.data);
+      } catch {
+        return null;
+      }
+    }
+
+    function connectStream() {
+      if (es) {
+        try { es.close(); } catch { /* ignore old stream close errors */ }
+      }
+      const source = new EventSource('/api/stream');
+      es = source;
+      const isCurrent = () => source === es;
+
+      source.onopen = () => {
+        if (!isCurrent()) return;
+        connDot.classList.remove('offline');
+        const wasDisconnected = state.streamHadError;
+        state.streamHadError = false;
+        connBanner.hidden = true;
+        connBannerText.textContent = '实时连接已断开，正在重连…';
+        if (wasDisconnected) refreshData();
+      };
+      source.onerror = () => {
+        if (!isCurrent()) return;
+        connDot.classList.add('offline');
+        state.streamHadError = true;
+        connBannerText.textContent = '实时连接已断开，正在重连…';
+        connBanner.hidden = false;
+      };
+      source.addEventListener('snapshot', (e) => {
+        if (!isCurrent()) return;
+        const data = parseSseEvent(e);
+        if (!data) return;
+        state.taskEventTs.clear();
+        state.taskEventToken.clear();
+        state.tasks = (Array.isArray(data.tasks) ? data.tasks : []).map(normalizeTaskRecord);
+        render();
+      });
+      source.addEventListener('task.created', (e) => {
+        if (!isCurrent()) return;
+        const ev = parseSseEvent(e);
+        if (!ev?.task?.task_id) return;
+        if (!acceptTaskEvent(ev.task.task_id, ev)) return;
+        upsertTask({ ...ev.task, timeline: Array.isArray(ev.task.timeline) ? ev.task.timeline : [] }, { selectIfNew: true });
+      });
+      source.addEventListener('task.updated', (e) => {
+        if (!isCurrent()) return;
+        const ev = parseSseEvent(e);
+        if (!ev?.task?.task_id) return;
+        const taskId = ev.task.task_id;
+        const ticket = acceptTaskEvent(taskId, ev);
+        if (!ticket) return;
+        fetch(`/api/tasks/${encodeURIComponent(taskId)}`)
+          .then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+          })
+          .then((data) => {
+            if (!isTaskEventCurrent(taskId, ticket.token)) return;
+            if (data.task) upsertTask(data.task);
+            else upsertTask(ev.task);
+          })
+          .catch(() => {
+            if (isTaskEventCurrent(taskId, ticket.token)) upsertTask(ev.task);
+          });
+      });
+      source.addEventListener('task.item', (e) => {
+        if (!isCurrent()) return;
+        const ev = parseSseEvent(e);
+        if (!ev) return;
+        applyTaskItemEvent(ev);
+      });
+    }
+
+    reconnectBtn.addEventListener('click', () => {
+      connBannerText.textContent = '正在重新连接实时流…';
+      connectStream();
     });
+
+    window.addEventListener('resize', () => {
+      resizeComposer();
+      if (switcherEl.classList.contains('open')) positionSwitcherPopover();
+    });
+
+    renderComposerCatalog({ force: true });
+    resizeComposer();
+    render();
+    loadModels();
+    loadAgents();
+    connectStream();
 
     setInterval(() => {
       const threads = getThreads();
-      const thread = threads.find((th) => th.key === state.selectedThreadKey);
+      const thread = threads.find((th) => th.key === state.selectedThreadKey
+        || th.turns.some((t) => t.task_id === state.selectedThreadKey));
       const last = thread?.turns[thread.turns.length - 1];
       const pill = document.getElementById('elapsedPill');
       if (last && last.status === 'running' && pill) {

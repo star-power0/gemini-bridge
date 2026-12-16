@@ -13,9 +13,12 @@ import { spawn } from 'node:child_process';
 import { ROOT_DIR, loadConfig, audit, HttpError, resolveRevealTarget } from './lib/config.mjs';
 import { OAuthManager } from './lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from './lib/mcp.mjs';
-import { subscribeAgentEvents, getTasksForUi, getTaskForUi, loadPersistedTasks } from './lib/agents.mjs';
+import {
+  subscribeAgentEvents, getTasksForUi, getTaskForUi, loadPersistedTasks, getCodexModelOptions,
+} from './lib/agents.mjs';
 
 const UI_HTML_PATH = path.join(ROOT_DIR, 'public', 'index.html');
+const MAX_REQUEST_BODY = 4 * 1024 * 1024;
 
 function sendJson(res, status, body, extraHeaders = {}) {
   const payload = JSON.stringify(body, null, 2);
@@ -61,6 +64,31 @@ async function readJson(req, limit = 2 * 1024 * 1024) {
   return JSON.parse(text);
 }
 
+function sendEndpointError(res, err) {
+  if (err instanceof HttpError) {
+    return sendJson(res, err.status, { error: err.message, ...err.extra });
+  }
+  if (err?.message === 'request body too large') {
+    return sendJson(res, 413, { error: 'request_body_too_large' });
+  }
+  if (err instanceof SyntaxError) {
+    return sendJson(res, 400, { error: 'invalid_json', message: err.message });
+  }
+  return sendJson(res, 500, { error: 'internal_error', message: String(err?.message || err) });
+}
+
+function requireTaskBody(body, { workspace = false } = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new HttpError(400, 'JSON object required');
+  }
+  if (workspace && (typeof body.workspace !== 'string' || !body.workspace.trim())) {
+    throw new HttpError(400, 'workspace is required');
+  }
+  if (typeof body.prompt !== 'string' || !body.prompt.trim()) {
+    throw new HttpError(400, 'prompt is required');
+  }
+}
+
 /** Allow local UI & SSE endpoints only on direct loopback requests (never via tunnel). */
 function isDirectLocalhost(req) {
   const host = (req.headers.host || '').split(':')[0].toLowerCase();
@@ -94,6 +122,7 @@ async function handleRequest(req, res) {
     || url.pathname === '/api/tasks'
     || url.pathname.startsWith('/api/tasks/')
     || url.pathname === '/api/agents'
+    || url.pathname === '/api/models'
     || url.pathname === '/api/stream'
     || url.pathname === '/api/open-in-explorer'
   ) {
@@ -141,8 +170,63 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, data);
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/models') {
+      return sendJson(res, 200, getCodexModelOptions());
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/tasks') {
       return sendJson(res, 200, { tasks: getTasksForUi() });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/tasks') {
+      try {
+        const body = await readJson(req, MAX_REQUEST_BODY);
+        requireTaskBody(body, { workspace: true });
+        const runTool = registry.byName.get('agent_run');
+        const result = await runTool.handler({
+          ...body,
+          wait_ms: body.wait_ms ?? 0,
+        }, cfg, { source: 'panel' });
+        return sendJson(res, 201, { task: getTaskForUi(result.task_id) });
+      } catch (err) {
+        return sendEndpointError(res, err);
+      }
+    }
+
+    const taskAction = /^\/api\/tasks\/([^/]+)\/(resume|stop)$/.exec(url.pathname);
+    if (req.method === 'POST' && taskAction) {
+      try {
+        const id = decodeURIComponent(taskAction[1]);
+        const action = taskAction[2];
+        const existing = getTaskForUi(id);
+        if (!existing) throw new HttpError(404, 'not_found');
+
+        if (action === 'stop') {
+          const stopTool = registry.byName.get('agent_stop');
+          const result = await stopTool.handler({ task_id: id }, cfg);
+          return sendJson(res, 200, { task: getTaskForUi(result.task_id) });
+        }
+
+        const body = await readJson(req, MAX_REQUEST_BODY);
+        requireTaskBody(body);
+        if (!existing.session_id || existing.agent === 'gemini-direct') {
+          throw new HttpError(400, 'task cannot be resumed');
+        }
+        const resumeTool = registry.byName.get('agent_resume');
+        const result = await resumeTool.handler({
+          agent: existing.agent,
+          session_id: existing.session_id,
+          workspace: existing.workspace,
+          prompt: body.prompt,
+          sandbox: body.sandbox,
+          model: body.model,
+          reasoning_effort: body.reasoning_effort,
+          wait_ms: body.wait_ms ?? 0,
+        }, cfg, { source: 'panel' });
+        return sendJson(res, 201, { task: getTaskForUi(result.task_id) });
+      } catch (err) {
+        return sendEndpointError(res, err);
+      }
     }
 
     if (req.method === 'GET' && url.pathname.startsWith('/api/tasks/')) {
@@ -212,7 +296,7 @@ async function handleRequest(req, res) {
       return sendJson(res, 405, { error: 'method_not_allowed' });
     }
 
-    const body = await readJson(req, 4 * 1024 * 1024);
+    const body = await readJson(req, MAX_REQUEST_BODY);
     if (Array.isArray(body)) {
       const responses = [];
       for (const item of body) {

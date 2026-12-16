@@ -14,7 +14,7 @@ import { PassThrough } from 'node:stream';
 import { DEFAULT_CONFIG, safeResolve, resolveRevealTarget, unifiedFileDiff, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
-import { buildCodexArgs, getTasksForUi, subscribeAgentEvents } from '../lib/agents.mjs';
+import { buildCodexArgs, getCodexModelOptions, getTasksForUi, subscribeAgentEvents } from '../lib/agents.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -351,4 +351,187 @@ test('direct fs_* mutations and shell_run stream unified diffs to UI and merge p
     unsub();
     await fsp.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('tools/list exposes titles and truthful read/write annotations', async () => {
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [REPO_ROOT] };
+  const reg = buildToolRegistry();
+  const res = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, reg, cfg);
+  const tools = res.body.result.tools;
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  const readOnly = [
+    'fs_list', 'fs_read', 'fs_stat', 'fs_glob', 'fs_search',
+    'git_status', 'git_diff', 'shell_status', 'agent_list', 'agent_status',
+  ];
+
+  for (const name of readOnly) {
+    const tool = byName.get(name);
+    assert.ok(tool.title, `missing title: ${name}`);
+    assert.deepEqual(tool.annotations, {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    });
+  }
+
+  const destructiveLocal = [
+    'fs_write', 'fs_edit', 'fs_move', 'fs_delete', 'shell_stop', 'agent_stop',
+  ];
+  for (const name of destructiveLocal) {
+    const tool = byName.get(name);
+    assert.ok(tool.title, `missing title: ${name}`);
+    assert.equal(tool.annotations.readOnlyHint, false);
+    assert.equal(tool.annotations.destructiveHint, true);
+    assert.equal(tool.annotations.openWorldHint, false);
+  }
+  assert.equal(byName.get('fs_mkdir').annotations.destructiveHint, false);
+  assert.equal(byName.get('fs_mkdir').annotations.readOnlyHint, false);
+  for (const name of ['shell_run', 'agent_run', 'agent_resume']) {
+    const tool = byName.get(name);
+    assert.equal(tool.annotations.readOnlyHint, false);
+    assert.equal(tool.annotations.destructiveHint, true);
+    assert.equal(tool.annotations.openWorldHint, true);
+  }
+});
+
+test('MCP tool calls emit sanitized lifecycle events and failures on task.item', async () => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-tool-events-'));
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state') };
+  const reg = buildToolRegistry();
+  const events = [];
+  const unsub = subscribeAgentEvents((ev) => events.push(ev));
+  const file = path.join(tmpDir, 'event.txt');
+  const secret = 'FILE_CONTENT_MUST_NOT_APPEAR_IN_TOOL_ARGS';
+
+  try {
+    await handleMcpMessage({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'fs_write', arguments: { path: file, content: secret } },
+    }, reg, cfg);
+    await handleMcpMessage({
+      jsonrpc: '2.0', id: 2, method: 'tools/call',
+      params: { name: 'fs_read', arguments: { path: file, limit: 5 } },
+    }, reg, cfg);
+    const missing = await handleMcpMessage({
+      jsonrpc: '2.0', id: 3, method: 'tools/call',
+      params: { name: 'fs_read', arguments: { path: path.join(tmpDir, 'missing.txt') } },
+    }, reg, cfg);
+    assert.equal(missing.body.result.isError, true);
+
+    const toolItems = events
+      .filter((ev) => ev.type === 'task.item' && ev.item?.kind?.startsWith('tool.'))
+      .map((ev) => ev.item);
+    const startedWrite = toolItems.find((it) => it.tool === 'fs_write' && it.kind === 'tool.started');
+    const completedWrite = toolItems.find((it) => it.tool === 'fs_write' && it.kind === 'tool.completed');
+    assert.ok(startedWrite && completedWrite);
+    assert.equal(startedWrite.callId, completedWrite.callId);
+    assert.equal(startedWrite.args.path, file);
+    assert.equal(startedWrite.args.bytes, Buffer.byteLength(secret));
+    assert.equal('content' in startedWrite.args, false);
+    assert.equal(completedWrite.status, 'completed');
+    assert.equal(typeof completedWrite.duration_ms, 'number');
+
+    const readItems = toolItems.filter((it) => it.tool === 'fs_read');
+    assert.ok(readItems.some((it) => it.kind === 'tool.completed' && it.args.limit === 5));
+    assert.ok(readItems.some((it) => it.kind === 'tool.failed'
+      && it.status === 'failed'
+      && /not a file/.test(it.error)
+      && typeof it.duration_ms === 'number'));
+  } finally {
+    unsub();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('shell_run streams throttled incremental progress and completes a background job', async () => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-shell-progress-'));
+  const cfg = {
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+  };
+  const reg = buildToolRegistry();
+  const events = [];
+  const unsub = subscribeAgentEvents((ev) => events.push(ev));
+
+  try {
+    const command = "node -e \"process.stdout.write('A');setTimeout(()=>process.stdout.write('B'),1200)\"";
+    await handleMcpMessage({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'shell_run', arguments: { cwd: tmpDir, command, wait_ms: 0 } },
+    }, reg, cfg);
+
+    const deadline = Date.now() + 6000;
+    while (Date.now() < deadline && !events.some((ev) => ev.item?.tool === 'shell_run' && ev.item?.kind === 'tool.completed')) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    const shellItems = events
+      .filter((ev) => ev.type === 'task.item' && ev.item?.tool === 'shell_run')
+      .map((ev) => ev.item);
+    const started = shellItems.find((it) => it.kind === 'tool.started');
+    const completed = shellItems.find((it) => it.kind === 'tool.completed');
+    const progress = shellItems.filter((it) => it.kind === 'tool.progress');
+    assert.ok(started && completed);
+    assert.equal(started.callId, completed.callId);
+    assert.ok(completed.duration_ms >= 1000);
+    assert.ok(progress.length >= 2, `expected incremental progress, got ${progress.length}`);
+    assert.equal(progress.map((it) => it.chunk).join(''), 'AB');
+    assert.ok(progress.every((it) => it.stream === 'stdout' && it.status === 'running'));
+  } finally {
+    unsub();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('agent_* tool events attach to the invoked Codex task without direct-task duplication', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-agent-events-'));
+  const cfg = {
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    agents: { codex: { executable: process.execPath, defaultSandbox: 'read-only' } },
+  };
+  const spawnMock = t.mock.method(childProcess, 'spawn', () => {
+    const child = new EventEmitter();
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    setImmediate(() => {
+      child.stdout.end(JSON.stringify({ type: 'thread.started', thread_id: 'event-session' }) + '\n');
+      child.emit('exit', 0);
+    });
+    return child;
+  });
+  syncBuiltinESMExports();
+  const reg = buildToolRegistry();
+  const events = [];
+  const unsub = subscribeAgentEvents((ev) => events.push(ev));
+
+  try {
+    const result = await handleMcpMessage({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'agent_run', arguments: { workspace: tmpDir, prompt: 'test event', wait_ms: 1000 } },
+    }, reg, cfg);
+    const parsed = JSON.parse(result.body.result.content[0].text);
+    const toolEvents = events.filter((ev) => ev.type === 'task.item'
+      && ev.item?.tool === 'agent_run'
+      && ev.item?.kind?.startsWith('tool.'));
+    assert.ok(toolEvents.some((ev) => ev.item.kind === 'tool.started'));
+    assert.ok(toolEvents.some((ev) => ev.item.kind === 'tool.completed'));
+    assert.ok(toolEvents.every((ev) => ev.task.task_id === parsed.task_id));
+    assert.equal(new Set(toolEvents.map((ev) => ev.item.callId)).size, 1);
+    assert.equal(
+      getTasksForUi().filter((task) => task.agent === 'gemini-direct' && task.workspace === tmpDir).length,
+      0,
+    );
+  } finally {
+    unsub();
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Codex model options expose catalog models and reasoning effort tiers', () => {
+  const options = getCodexModelOptions();
+  assert.ok(Array.isArray(options.models));
+  assert.deepEqual(options.reasoning_efforts, ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']);
 });

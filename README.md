@@ -64,6 +64,19 @@ gemini-bridge (Node.js 零外部依赖)
 
 生效模式为 `danger-full-access` 时，`codex exec` 和 `codex exec resume` 均传入 `--dangerously-bypass-approvals-and-sandbox`，跳过 Codex 的审批与沙盒限制。新任务的 `read-only` / `workspace-write` 仍使用 `-s <mode>`；普通模式续跑保留原有参数形式，不额外传入 `-s`。
 
+### 工具权限标注
+
+全部 20 个工具都带 MCP `title` 与 `annotations`，`tools/list` 原样返回。Gemini 网页端按 `annotations` 区分只读操作与写入操作：
+
+| 分类 | 工具 | 标注 |
+|---|---|---|
+| 只读 | `fs_list`、`fs_read`、`fs_stat`、`fs_glob`、`fs_search`、`git_status`、`git_diff`、`shell_status`、`agent_list`、`agent_status` | `readOnlyHint: true`、`destructiveHint: false` |
+| 写入（不破坏） | `fs_mkdir` | `readOnlyHint: false`、`destructiveHint: false` |
+| 写入（破坏性） | `fs_write`、`fs_edit`、`fs_move`、`fs_delete`、`shell_stop`、`agent_stop` | `destructiveHint: true` |
+| 写入且可访问外部 | `shell_run`、`agent_run`、`agent_resume` | `destructiveHint: true`、`openWorldHint: true` |
+
+> Gemini 网页端对写操作始终要求人工确认；只读工具标注后可免于确认，但 Gemini 仍可能因会话或上下文要求确认。
+
 ---
 
 ## 安全设计
@@ -76,6 +89,25 @@ gemini-bridge (Node.js 零外部依赖)
 | 敏感文件黑名单 | 自动拦截 `.env`、`*.pem`/`*.key`、`.ssh`、`.git`、`credentials.json` 等 |
 | 网关自保护 | 拒绝通过 API 读取或修改 `config.json` 及 `.gemini-bridge/` 凭据、备份与日志 |
 | 审计日志 | 每次读、写、命令执行、Agent 派发与 OAuth 行为均记录到 `.gemini-bridge/audit.jsonl` |
+| 本机接口限制 | 面板页面、任务接口与 SSE 仅接受本机直连请求，经反向代理的请求返回 `403` |
+
+---
+
+## 本机面板接口
+
+以下接口只在本机直连 `127.0.0.1:8788` 时可用，供侧边栏面板使用。
+
+| 方法与路径 | 作用 |
+|---|---|
+| `GET /api/tasks`、`GET /api/tasks/:id` | 查询任务列表或单个任务 |
+| `GET /api/agents` | 查询已接入的 Agent 与配置摘要 |
+| `GET /api/models` | 查询可选模型目录与推理档位 |
+| `POST /api/tasks` | 新建任务：`workspace`、`prompt`，可选 `agent`、`sandbox`、`model`、`reasoning_effort`、`wait_ms` |
+| `POST /api/tasks/:id/resume` | 续跑指定任务：`prompt`，可选 `sandbox`、`model`、`reasoning_effort`、`wait_ms`；工作区与 Agent 沿用原任务 |
+| `POST /api/tasks/:id/stop` | 停止指定任务 |
+| `GET /api/stream` | SSE 实时流：`snapshot`、`task.created`、`task.updated`、`task.item` |
+
+实时流中的 `task.item` 事件用 `item.kind` 区分类型。工具调用有四种：`tool.started`、`tool.progress`、`tool.completed`、`tool.failed`，字段包括 `tool`、`args`（脱敏后的参数摘要）、`status`、`duration_ms`，`callId` 相同的事件属于同一次调用。`shell_run` 运行中的输出通过 `tool.progress` 增量推送，新增内容在 `chunk` 字段。
 
 ---
 
@@ -94,7 +126,7 @@ gemini-bridge/
 ├─ test/
 │  └─ bridge.test.mjs      单元测试（node:test）
 ├─ public/
-│  └─ index.html           仅限本机访问的 Codex 实时监控前端（SSE + 浅/深色切换）
+│  └─ index.html           仅限本机访问的 Codex 实时监控前端（SSE + 浅/深色切换 + 底部输入区）
 ├─ chrome-extension/       Chrome Side Panel 扩展（可在 Gemini 右侧打开监控面板）
 ├─ config.example.json     配置模板（不含密钥）
 ├─ start-gemini-bridge.cmd 后台启动脚本
@@ -121,5 +153,9 @@ gemini-bridge/
 3. **Chrome 右侧边栏（与 Gemini 网页端同屏联动）**：
    - 打开 Chrome 的 `chrome://extensions/` → 开启右上角「开发者模式」→ 点击「加载已解压的扩展程序」→ 选择本项目目录下的 `chrome-extension` 文件夹。
    - 用普通 Chrome 标签页打开 `https://gemini.google.com`，点击右上角扩展图标（或按 `Alt+Shift+B`）即可在右侧展开 Codex 实时执行面板（仅直连本机 `127.0.0.1:8788`，不经过公网隧道）。
+   - 面板按对话展示 Codex 的回复、思考过程与命令输出，并在每轮底部列出改动文件，可逐个查看 Git Diff 与 token 用量。
+   - Gemini 直接调用文件或命令工具时，面板显示对应的工具卡片（工具名、参数、状态、耗时）。
+   - 底部输入区可以直接向 Codex 发任务：选择模型与推理强度后发送；也可以在当前对话上续跑并切换模型，或停止正在运行的任务。从面板发起的任务标记为「面板指令」。
+   - 实时连接断开时，面板顶部会出现横幅，点击「立即重连」恢复。
 4. **扩展其他 Agent**：
    - 在 `lib/agents.mjs` 的 `ADAPTERS` 对象中新增适配器（实现 `inspect` 与 `buildCommand`），即可通过同一套 `agent_*` 工具调度 `claude`、`opencode` 等其他本地 CLI Agent。

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 
 ## [Unreleased]
 
+### Added
+- MCP 工具标注：20 个工具全部补齐 `title` 与 `annotations`，`tools/list` 透传。10 个只读工具（`fs_list` / `fs_read` / `fs_stat` / `fs_glob` / `fs_search` / `git_status` / `git_diff` / `shell_status` / `agent_list` / `agent_status`）标记 `readOnlyHint: true`，写工具按真实能力标注，供 Gemini 网页端区分只读与写入操作。
+- 工具调用事件：所有 MCP 工具调用统一经 SSE `task.item` 推送 `tool.started` / `tool.progress` / `tool.completed` / `tool.failed`（含工具名、脱敏参数摘要、状态、耗时）；`shell_run` 运行中输出按 500ms 节流增量推送。
+- 面板任务接口（仅限本机直连）：
+  - `GET /api/models` 返回模型目录与推理强度档位。
+  - `POST /api/tasks` 新建任务，`POST /api/tasks/:id/resume` 续跑指定任务（可切换模型与推理强度），`POST /api/tasks/:id/stop` 停止任务。
+  - 经面板发起的任务带 `source: "panel"` 标记，与 Gemini 发起的任务区分。
+- 侧边栏底部输入区：支持新建任务、续跑当前对话、选择模型与推理强度、停止任务。
+
+### Changed
+- 侧边栏界面改造（`public/index.html`）：固定顶栏 + 独立滚动对话区 + 底部输入区布局；主题首帧不再闪烁；断线显示横幅并可手动重连；内容未变化不重绘并保持滚动位置；新增「回到底部」按钮、代码块复制按钮、表格横向滚动、窄屏适配与键盘焦点样式；SSE 解析容错并防止旧事件覆盖新状态。
+- Gemini 直接调用的工具在对话流中以工具卡片展示，参数摘要改为可读的「键: 值」格式。
+- 面板发起的任务显示为「面板指令」，Gemini 发起的仍显示为「Gemini 指令」。
+
 ### Fixed
 - 统一 `package.json` 版本号至 `0.2.0`，并使 `lib/mcp.mjs` 的 `SERVER_INFO.version` 直接读取 `package.json` 单一来源。
 - `danger-full-access` 在 `codex exec` 与 `codex exec resume` 中统一透传 `--dangerously-bypass-approvals-and-sandbox`，新任务不再使用 `-s danger-full-access`。
