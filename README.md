@@ -179,6 +179,7 @@ gemini-bridge/
 3. **Chrome 右侧边栏（与 Gemini 网页端同屏联动）**：
    - 打开 `chrome://extensions/` → 开启右上角「开发者模式」→ 点击「加载已解压的扩展程序」→ 选择本项目目录下的 `chrome-extension` 文件夹。
    - 在 `https://gemini.google.com` 点击右上角扩展图标（或按 `Alt+Shift+B`）即可展开右侧边栏（仅直连本机 `127.0.0.1:8788`，不走公网隧道）。
+   - 扩展同时会在本地 `https://gemini.google.com/*` 页面自动把 `@Gemini Bridge` 菜单的空图裂图和关联应用卡片的默认拼图图标替换为内置品牌图标。
    - 底部紧凑输入卡支持切换 `＋ 新任务 / 续跑`、逐层浏览或手动修改工作目录、切换模型与推理强度并发送或停止任务；选中 `Gemini 直连` 记录时底部自动切换为只读新建模式。
 4. **配套 Gemini 工程技能（`gemini-skills/`）**：
    - 包含 `engineering-brainstorming`、`implementation-planner`、`systematic-debugging`、`code-review-and-verify`、`frontend-ui-director` 5 个子目录，可直接导入 Gemini 网页端「技能」库配合使用。

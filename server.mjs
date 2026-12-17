@@ -180,6 +180,33 @@ async function handleRequest(req, res) {
     return;
   }
 
+  // Public landing metadata on tunnel root so Google Favicon crawler discovers <link rel="icon"> without exposing local UI.
+  if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/' && !isDirectLocalhost(req)) {
+    const publicHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gemini Bridge</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="/icon-128.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+</head>
+<body style="font-family:system-ui,sans-serif;padding:32px;color:#334155">
+  <h1>Gemini Bridge</h1>
+  <p>MCP Streamable HTTP gateway.</p>
+</body>
+</html>`;
+    res.writeHead(200, {
+      'content-type': 'text/html; charset=utf-8',
+      'content-length': Buffer.byteLength(publicHtml),
+      'cache-control': 'public, max-age=300',
+    });
+    res.end(req.method === 'HEAD' ? undefined : publicHtml);
+    return;
+  }
+
   // Local-only Side Panel UI, live SSE stream, and OS Explorer reveal.
   if (
     url.pathname === '/'

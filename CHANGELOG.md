@@ -14,7 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
   - `POST /api/tasks` 新建任务，`POST /api/tasks/:id/resume` 续跑指定任务（可切换模型与推理强度），`POST /api/tasks/:id/stop` 停止任务。
   - `POST /api/settings` 持久化面板选择的默认模型与推理强度；`POST /api/workspace-check`、`GET /api/workspace-default`、`GET /api/workspace-children` 提供目录校验（中文报错）、可用默认目录回退与逐层子目录浏览。
   - 经面板发起的任务带 `source: "panel"` 标记，任务摘要附加 `promptHead` 与 `origin`。
-- 服务端公开图标与 MCP 图标元数据（`server.mjs` / `lib/mcp.mjs` / `lib/oauth.mjs`）：暴露 `/favicon.ico`（内嵌 16/48px PNG 的标准 ICO）、`/favicon.png`、`/icon.png`、`/icon-128.png`、`/icon-48.png`、`/icon-16.png` 与 `/apple-touch-icon.png`（允许公网隧道访问并带 CORS 与缓存头），并在 MCP `initialize` `serverInfo` 中附加 `title`、`websiteUrl` 与 `icons`（含公开 URL 与 Data URI）。
+- 服务端公开图标与 MCP 图标元数据（`server.mjs` / `lib/mcp.mjs` / `lib/oauth.mjs`）：暴露 `/favicon.ico`（内嵌 16/48px PNG 的标准 ICO）、`/favicon.png`、`/icon.png`、`/icon-128.png`、`/icon-48.png`、`/icon-16.png` 与 `/apple-touch-icon.png`（允许公网隧道访问并带 CORS 与缓存头），并在公网根路径 `/` 提供仅含图标声明的极简公开页（`/ui` 与 `/api/*` 仍严格 `403`）；MCP `initialize` `serverInfo` 中附加 `title`、`websiteUrl` 与 `icons`（含公开 URL 与 Data URI）。
+- Chrome 扩展图标修补（`chrome-extension/gemini-icon.js`、`manifest.json`）：针对 Gemini 网页端 `@` 菜单（`<img src="">` 裂图）与关联应用卡片（默认拼图图标），在 `https://gemini.google.com/*` 本地替换为扩展内置的极简黑白品牌图标。
 - 侧边栏底部输入区：支持新建任务、续跑当前对话、自定义模型与推理强度下拉菜单、目录浏览与手动校验、停止任务。
 
 ### Changed

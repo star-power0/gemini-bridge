@@ -150,6 +150,9 @@ test('public/index.html and chrome-extension manifest exist and are valid', () =
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.permissions.includes('sidePanel'));
   assert.equal(manifest.side_panel.default_path, 'panel.html');
+  assert.ok(Array.isArray(manifest.content_scripts) && manifest.content_scripts[0].js.includes('gemini-icon.js'));
+  assert.ok(Array.isArray(manifest.web_accessible_resources) && manifest.web_accessible_resources[0].resources.includes('icons/icon48.png'));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, 'chrome-extension', 'gemini-icon.js')));
 });
 
 for (const sessionId of [undefined, 'test-session']) {
