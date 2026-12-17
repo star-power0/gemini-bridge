@@ -20,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 
 ### Changed
 - 侧边栏界面重构与瘦身（`public/index.html`）：
-  - 会话列表改按执行引擎（`Codex · 模型` 蓝色 vs `Gemini 直连` 紫色）作主色区分，Codex 会话优先排在列表前列，发起方降为次要角标，状态标签单行横排不换行。
+  - 会话列表统一按最新消息或事件的活跃时间倒序排列，收到新活动的会话实时上浮。执行引擎以蓝色 `Codex · 模型` 和紫色 `Gemini 直连` 区分，发起方作为次要角标，状态标签单行横排。
   - 底部输入区压缩为紧凑工具栏与单卡结构（模式切换与目录胶囊同行，模型与推理胶囊内嵌于输入卡底部），Gemini 直连会话下自动隐藏模型与推理选择并禁用续跑；顶部元信息栏去掉重复的全路径大块框，保留紧凑可点击目录胶囊。
   - 固定顶栏 + 独立滚动对话区 + 底部输入区布局；主题首帧不再闪烁；断线显示横幅并可手动重连；内容未变化不重绘并保持滚动位置；新增「回到底部」按钮、代码块复制按钮、表格横向滚动、窄屏适配与键盘焦点样式；SSE 解析容错并防止旧事件覆盖新状态。
 - `gemini-direct` 直接操作改为按同一工作目录持续归并（不再按 5 分钟窗口切分），换目录才新建条目；`SERVER_INSTRUCTIONS` 补充同事务续跑规则。
@@ -33,7 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 - `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
 
 ### Added
-- `agent_status` 新增 `wait_ms` 长轮询等待参数（默认 `25000ms`、上限 `45000ms`）：任务仍在运行时服务端先等待至完成或超时再返回，减少 Gemini 网页端空转轮询与中途反问（含单元测试覆盖）。
+- `agent_status` 新增 `wait_ms` 长轮询等待参数（默认 `45000ms`、上限 `45000ms`）：任务仍在运行时服务端先等待至完成或超时再返回，减少 Gemini 网页端空转轮询与中途反问（含单元测试覆盖）。
 - 新增仅限本机访问的 `POST /api/open-in-explorer` 接口与 `resolveRevealTarget` 校验逻辑（`lib/config.mjs` / `server.mjs`），支持在校验 `allowedRoots` 后通过系统资源管理器精确高亮选中本地文件（文件已删时自动回退至所在目录）。
 - 新增 5 个适配 `Gemini Bridge` 工具链的核心工程技能包（`gemini-skills/`），并全部录入 Gemini 网页端「技能」库：
   - `engineering-brainstorming`（需求探索、只读摸底、多方案权衡）

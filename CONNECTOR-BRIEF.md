@@ -8,7 +8,7 @@
    - 真正派发 Codex（`agent_run` / `agent_resume`）：多文件功能开发、复杂 Bug 调试、重构、测试套件编写或修复、需要本机私有工具链（如 `agent-reach` / `firecrawl` / `chrome-devtools`）的复杂本地任务，以及用户明确点名 Codex 的任务。
 
 2. **等跑完再交付，且同事务必须续跑**
-   - 调用 `agent_run` 或 `agent_resume` 后，只要返回 `status="running"`，就继续调用 `agent_status(task_id)`（服务端会自动长轮询等待最多 25 秒，任务一结束立即返回）直到 `completed` 或 `failed`。
+   - 调用 `agent_run` 或 `agent_resume` 后，只要返回 `status="running"`，就继续调用 `agent_status(task_id)`（服务端会自动长轮询等待最多 45 秒，任务一结束立即返回）直到 `completed` 或 `failed`。
    - 实时过程用户已经在右侧侧边栏面板看着，请务必在 Codex 跑完后直接把结果整理交差，不要半途停下反问“需不需要我读取结果”。
    - 同一件事只要尚未完结（如上一轮有未完成项、检查失败或遗留问题需要继续改），后续调用 Codex **必须使用 `agent_resume` 并传入原 `session_id`**，只有全新的独立任务才使用 `agent_run` 新开会话。
 

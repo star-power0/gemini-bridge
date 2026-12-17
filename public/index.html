@@ -1935,22 +1935,29 @@
       return task?.agent === 'gemini-direct' ? 'direct' : 'codex';
     }
 
+    function timestampMs(value) {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric : Date.parse(value) || 0;
+    }
+
+    function turnActivityTime(turn) {
+      const base = Math.max(timestampMs(turn.updated_at), timestampMs(turn.finished_at), timestampMs(turn.started_at));
+      return (turn.timeline || []).reduce((latest, item) => Math.max(latest, timestampMs(item?.ts)), base);
+    }
+
     function getThreads() {
       const map = new Map();
-      const sorted = [...state.tasks].sort((a, b) => a.started_at - b.started_at);
+      const sorted = [...state.tasks].sort((a, b) => timestampMs(a.started_at) - timestampMs(b.started_at));
       for (const t of sorted) {
         const key = t.session_id || t.task_id;
         if (!map.has(key)) {
-          map.set(key, { key, session_id: t.session_id, turns: [] });
+          map.set(key, { key, session_id: t.session_id, turns: [], activityTime: 0 });
         }
-        map.get(key).turns.push(t);
+        const thread = map.get(key);
+        thread.turns.push(t);
+        thread.activityTime = Math.max(thread.activityTime, turnActivityTime(t));
       }
-      return [...map.values()].sort((a, b) => {
-        const la = a.turns[a.turns.length - 1].started_at;
-        const lb = b.turns[b.turns.length - 1].started_at;
-        const group = Number(a.turns.at(-1).agent === 'gemini-direct') - Number(b.turns.at(-1).agent === 'gemini-direct');
-        return group || new Date(lb).getTime() - new Date(la).getTime();
-      });
+      return [...map.values()].sort((a, b) => b.activityTime - a.activityTime);
     }
 
     function summarizeCmdLabel(cmd) {
@@ -2489,7 +2496,7 @@
             last.model,
             last.reasoning_effort,
             last.workspace,
-            last.started_at,
+            th.activityTime,
             cleanThreadTitle(th.turns[0].prompt_preview || th.turns[0].prompt).slice(0, 200),
           ];
         }),
@@ -2527,7 +2534,7 @@
           <div class="thread-opt-meta">
             <span class="engine-badge ${engine}">${esc(engineText)}</span>
             <span>${countOrEffort}</span>
-            <span>${esc(formatRelativeTime(last.started_at))}</span>
+            <span>${esc(formatRelativeTime(th.activityTime))}</span>
             <span class="mono" style="opacity:0.8">${esc(wsFolder)}</span>
             <span class="origin-chip">${taskOrigin(th.turns[0]) === 'gemini' ? '🧭 Gemini' : '⌨️ 面板'}</span>
           </div>
@@ -2871,7 +2878,7 @@
 
     function normalizeTaskRecord(task) {
       if (!task || typeof task !== 'object' || !Array.isArray(task.timeline)) return task;
-      return { ...task, timeline: normalizeTimelineItems(task.timeline) };
+      return { ...task, updated_at: turnActivityTime(task), timeline: normalizeTimelineItems(task.timeline) };
     }
 
     function currentActiveThread() {
@@ -3450,11 +3457,21 @@
       scrollBottomBtn.classList.remove('show');
     });
 
+    function taskFromEvent(ev) {
+      const timestamp = Math.max(timestampMs(ev.task.updated_at), timestampMs(ev.ts), timestampMs(ev.item?.ts));
+      return { ...ev.task, updated_at: timestamp || Date.now() };
+    }
+
+    function mergeTaskUpdate(task, incoming) {
+      const updated_at = Math.max(timestampMs(task.updated_at), timestampMs(incoming.updated_at));
+      Object.assign(task, incoming, { updated_at });
+    }
+
     function upsertTask(incoming, { selectIfNew = false } = {}) {
       const record = normalizeTaskRecord(incoming);
       const idx = state.tasks.findIndex((t) => t.task_id === record.task_id);
       if (idx >= 0) {
-        state.tasks[idx] = { ...state.tasks[idx], ...record };
+        mergeTaskUpdate(state.tasks[idx], record);
       } else {
         state.tasks.unshift(record);
         if (selectIfNew || !state.selectedThreadKey) {
@@ -3465,8 +3482,7 @@
     }
 
     function acceptTaskEvent(taskId, ev) {
-      const rawTs = ev?.ts || ev?.item?.ts || 0;
-      const stamp = Date.parse(rawTs) || Number(rawTs) || 0;
+      const stamp = timestampMs(ev.ts) || timestampMs(ev.item?.ts) || timestampMs(ev.task?.updated_at);
       const previousStamp = state.taskEventTs.get(taskId) || 0;
       if (stamp && stamp < previousStamp) return null;
       if (stamp && stamp > previousStamp) state.taskEventTs.set(taskId, stamp);
@@ -3484,13 +3500,14 @@
       const taskId = ev.task.task_id;
       const ticket = acceptTaskEvent(taskId, ev);
       if (!ticket) return;
+      const record = taskFromEvent(ev);
       let task = state.tasks.find((t) => t.task_id === taskId);
       if (!task) {
-        task = { ...normalizeTaskRecord(ev.task), timeline: [] };
+        task = { ...record, timeline: [] };
         state.tasks.unshift(task);
         if (!state.selectedThreadKey) state.selectedThreadKey = task.session_id || task.task_id;
       } else {
-        Object.assign(task, ev.task);
+        mergeTaskUpdate(task, record);
       }
       task.timeline = Array.isArray(task.timeline) ? task.timeline : [];
 
@@ -3584,7 +3601,9 @@
         const ev = parseSseEvent(e);
         if (!ev?.task?.task_id) return;
         if (!acceptTaskEvent(ev.task.task_id, ev)) return;
-        upsertTask({ ...ev.task, timeline: Array.isArray(ev.task.timeline) ? ev.task.timeline : [] }, { selectIfNew: true });
+        const task = taskFromEvent(ev);
+        if (!Array.isArray(task.timeline) && ev.item) task.timeline = [ev.item];
+        upsertTask(task, { selectIfNew: true });
       });
       source.addEventListener('task.updated', (e) => {
         if (!isCurrent()) return;
@@ -3593,19 +3612,16 @@
         const taskId = ev.task.task_id;
         const ticket = acceptTaskEvent(taskId, ev);
         if (!ticket) return;
+        upsertTask(taskFromEvent(ev));
         fetch(`/api/tasks/${encodeURIComponent(taskId)}`)
           .then((r) => {
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             return r.json();
           })
           .then((data) => {
-            if (!isTaskEventCurrent(taskId, ticket.token)) return;
-            if (data.task) upsertTask(data.task);
-            else upsertTask(ev.task);
+            if (data.task && isTaskEventCurrent(taskId, ticket.token)) upsertTask(data.task);
           })
-          .catch(() => {
-            if (isTaskEventCurrent(taskId, ticket.token)) upsertTask(ev.task);
-          });
+          .catch(() => { /* keep the live task summary if details are unavailable */ });
       });
       source.addEventListener('task.item', (e) => {
         if (!isCurrent()) return;

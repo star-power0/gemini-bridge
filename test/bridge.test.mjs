@@ -11,13 +11,14 @@ import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { runInNewContext, Script } from 'node:vm';
 import { DEFAULT_CONFIG, safeResolve, resolveRevealTarget, unifiedFileDiff, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
 import {
   DEFAULT_MODEL, buildCodexArgs, getCodexModelOptions, getTasksForUi, subscribeAgentEvents,
   loadUiDefaults, updateUiDefaults, checkWorkspace, getDefaultWorkspace, listWorkspaceChildren,
-  loadPersistedTasks,
+  loadPersistedTasks, recordToolEvent,
 } from '../lib/agents.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,6 +111,7 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   assert.ok(init.body.result.serverInfo.icons.some((ic) => ic.src.startsWith('data:image/png;base64,')));
   assert.match(init.body.result.instructions, /agent_run/);
   assert.match(init.body.result.instructions, /3\) Resume, never restart/);
+  assert.match(init.body.result.instructions, /45s/);
 
   const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, reg, cfg);
   const names = list.body.result.tools.map((t) => t.name);
@@ -118,6 +120,8 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   }
   const resumeTool = list.body.result.tools.find((t) => t.name === 'agent_resume');
   assert.match(resumeTool.description, /Always prefer this over agent_run while a task is still in progress\.$/);
+  const statusTool = list.body.result.tools.find((t) => t.name === 'agent_status');
+  assert.match(statusTool.description, /default 45000, max 45000/);
 
   const agentsRes = await handleMcpMessage({
     jsonrpc: '2.0', id: 3, method: 'tools/call',
@@ -146,6 +150,9 @@ test('public/index.html and chrome-extension manifest exist and are valid', () =
   const html = fs.readFileSync(path.join(REPO_ROOT, 'public', 'index.html'), 'utf8');
   assert.match(html, /EventSource\('\/api\/stream'\)/);
   assert.match(html, /href="\/icon-128\.png"/);
+  for (const [, script] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+    assert.doesNotThrow(() => new Script(script));
+  }
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'chrome-extension', 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.permissions.includes('sidePanel'));
@@ -153,6 +160,78 @@ test('public/index.html and chrome-extension manifest exist and are valid', () =
   assert.ok(Array.isArray(manifest.content_scripts) && manifest.content_scripts[0].js.includes('gemini-icon.js'));
   assert.ok(Array.isArray(manifest.web_accessible_resources) && manifest.web_accessible_resources[0].resources.includes('icons/icon48.png'));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, 'chrome-extension', 'gemini-icon.js')));
+});
+
+test('the sidebar orders mixed sessions by activity and updates from live events', async () => {
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'public', 'index.html'), 'utf8');
+  const names = [
+    'taskOrigin', 'taskEngine', 'timestampMs', 'turnActivityTime', 'getThreads', 'formatRelativeTime',
+    'renderSwitcher', 'taskFromEvent', 'mergeTaskUpdate', 'upsertTask', 'acceptTaskEvent',
+    'isTaskEventCurrent', 'timelineItemKey', 'applyTaskItemEvent', 'parseSseEvent', 'connectStream',
+  ];
+  const functions = names.map((name) => {
+    const match = html.match(new RegExp('^    function ' + name + '\\([\\s\\S]*?^    }', 'm'));
+    assert.ok(match, name);
+    return match[0];
+  });
+  const now = Date.parse('2026-01-01T12:00:00Z');
+  const minutesAgo = (minutes) => now - minutes * 60_000;
+  const codex = { task_id: 'codex-1', session_id: 'codex', agent: 'codex', started_at: minutesAgo(90) };
+  const state = {
+    tasks: [
+      { ...codex, task_id: 'codex-2', started_at: minutesAgo(45), finished_at: minutesAgo(30) },
+      { task_id: 'direct', agent: 'gemini-direct', started_at: minutesAgo(120),
+        updated_at: minutesAgo(70), timeline: [{ ts: minutesAgo(15) }, { ts: 'invalid' }] },
+      codex,
+    ],
+    switcherQuery: '',
+    taskEventTs: new Map(),
+    taskEventToken: new Map(),
+    eventTokenSeq: 0,
+  };
+  const listeners = new Map();
+  const switcherList = {};
+  const { getThreads, render } = runInNewContext('let es = null;\n' + functions.join('\n') + '\n'
+    + 'function render() { renderSwitcher(getThreads()); } connectStream(); ({ getThreads, render });', {
+    state, switcherList, switcherDot: {}, switcherTitle: {}, switcherCount: {},
+    Date: class extends Date { static now() { return now; } },
+    EventSource: class { addEventListener(type, fn) { listeners.set(type, fn); } },
+    fetch: async () => ({ ok: true, json: async () => ({ task: { ...codex, updated_at: minutesAgo(10) } }) }),
+    normalizeTaskRecord: (task) => task,
+    detectToolEvent: () => null,
+    cleanThreadTitle: (value) => value || '',
+    splitFilePath: () => ({}),
+    shortWorkspaceName: () => '',
+    esc: String,
+  });
+  const order = () => Array.from(getThreads(), (thread) => thread.key);
+  const dispatch = (type, event) => listeners.get(type)({ data: JSON.stringify(event) });
+  assert.deepEqual(order(), ['direct', 'codex']);
+  assert.deepEqual(Array.from(getThreads()[1].turns, (turn) => turn.task_id), ['codex-1', 'codex-2']);
+  render();
+  assert.match(switcherList.innerHTML, /data-select-thread="direct"[\s\S]*15分钟前[\s\S]*data-select-thread="codex"/);
+
+  dispatch('task.item', {
+    task: { ...codex, updated_at: minutesAgo(7) },
+    ts: new Date(minutesAgo(8)).toISOString(),
+    item: { kind: 'message', ts: new Date(minutesAgo(5)).toISOString() },
+  });
+  assert.equal(codex.updated_at, minutesAgo(5));
+  assert.deepEqual(order(), ['codex', 'direct']);
+  assert.match(switcherList.innerHTML, /data-select-thread="codex"[\s\S]*5分钟前[\s\S]*data-select-thread="direct"/);
+
+  dispatch('task.updated', { task: { ...codex, updated_at: minutesAgo(2) }, ts: minutesAgo(3) });
+  assert.match(switcherList.innerHTML, /data-select-thread="codex"[\s\S]*2分钟前/);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(codex.updated_at, minutesAgo(2));
+
+  dispatch('task.created', {
+    task: { task_id: 'new-direct', agent: 'gemini-direct', started_at: minutesAgo(60) },
+    item: { kind: 'file_change' },
+  });
+  assert.deepEqual(order(), ['new-direct', 'codex', 'direct']);
+  assert.equal(state.tasks[0].updated_at, now);
+  assert.equal(state.tasks[0].timeline[0].kind, 'file_change');
 });
 
 for (const sessionId of [undefined, 'test-session']) {
@@ -385,17 +464,24 @@ test('direct operations always merge per workspace regardless of elapsed time', 
   try {
     const fileA = path.join(wsA, 'a.txt');
     await call('fs_write', { path: fileA, content: 'one' });
+    const first = getTasksForUi().find((task) => task.workspace === wsA);
+    assert.equal(first.updated_at, now);
+    const fileB = path.join(wsB, 'b.txt');
+    now += 1000;
+    await call('fs_write', { path: fileB, content: 'x' });
+
     now += 3 * 60 * 60 * 1000;
     await call('fs_edit', { path: fileA, old_string: 'one', new_string: 'two' });
-    const tasksA = getTasksForUi().filter((task) => task.agent === 'gemini-direct' && task.workspace.toLowerCase() === wsA.toLowerCase());
+    const tasks = getTasksForUi().filter((task) => task.agent === 'gemini-direct' && [wsA, wsB].includes(task.workspace));
+    const tasksA = tasks.filter((task) => task.workspace === wsA);
     assert.equal(tasksA.length, 1);
+    assert.equal(tasksA[0].task_id, first.task_id);
+    assert.equal(tasksA[0].started_at, first.started_at);
+    assert.equal(tasksA[0].updated_at, now);
     assert.equal(tasksA[0].timeline.filter((it) => it.kind === 'file_change').length, 2);
-
-    const fileB = path.join(wsB, 'b.txt');
-    await call('fs_write', { path: fileB, content: 'x' });
-    const tasksB = getTasksForUi().filter((task) => task.agent === 'gemini-direct' && task.workspace.toLowerCase() === wsB.toLowerCase());
-    assert.equal(tasksB.length, 1);
-    assert.notEqual(tasksB[0].task_id, tasksA[0].task_id);
+    assert.deepEqual(tasks.map((task) => task.workspace), [wsA, wsB]);
+    const saved = JSON.parse(await fsp.readFile(path.join(cfg.stateDir, 'tasks', first.task_id + '.json'), 'utf8'));
+    assert.equal(saved.updatedAt, now);
   } finally {
     nowMock.mock.restore();
     await fsp.rm(tmpDir, { recursive: true, force: true });
@@ -573,6 +659,72 @@ test('agent_* tool events attach to the invoked Codex task without direct-task d
     );
   } finally {
     unsub();
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Codex activity is serialized and persisted while the task is running', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-codex-activity-'));
+  const cfg = {
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    agents: { codex: { executable: process.execPath, defaultSandbox: 'read-only' } },
+  };
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(),
+  });
+  const spawnMock = t.mock.method(childProcess, 'spawn', () => child);
+  syncBuiltinESMExports();
+  let now = 10_000;
+  const nowMock = t.mock.method(Date, 'now', () => now);
+  const events = [];
+  const unsub = subscribeAgentEvents((ev) => events.push(ev));
+  try {
+    const { byName } = buildToolRegistry();
+    const run = await byName.get('agent_run').handler(
+      { workspace: tmpDir, prompt: 'test activity', wait_ms: 0 }, cfg,
+    );
+    const taskId = run.task_id;
+    const recordPath = path.join(cfg.stateDir, 'tasks', taskId + '.json');
+    const checkActivity = (type, kind, status = 'running') => {
+      const ev = events.at(-1);
+      assert.equal(ev.type, type);
+      assert.equal(ev.item?.kind, kind);
+      assert.equal(ev.task.task_id, taskId);
+      assert.equal(ev.task.updated_at, now);
+      assert.equal(ev.task.status, status);
+      assert.equal(JSON.parse(fs.readFileSync(recordPath, 'utf8')).updatedAt, now);
+      assert.equal(getTasksForUi().find((task) => task.task_id === taskId).updated_at, now);
+    };
+    checkActivity('task.created');
+
+    now += 1000;
+    child.stdout.write(JSON.stringify({
+      type: 'item.completed', item: { id: 'message-1', type: 'agent_message', text: 'New message' },
+    }) + '\n');
+    checkActivity('task.item', 'message');
+
+    now += 1000;
+    assert.equal(recordToolEvent({
+      taskId, callId: 'call-1', itemId: 'tool-1', kind: 'tool.progress',
+      tool: 'shell_run', status: 'running', stream: 'stdout', chunk: 'progress',
+    }, cfg), true);
+    checkActivity('task.item', 'tool.progress');
+
+    now += 1000;
+    child.stderr.write('Process output');
+    checkActivity('task.updated');
+
+    now += 1000;
+    child.emit('exit', 0);
+    await byName.get('agent_status').handler({ task_id: taskId, wait_ms: 1000 }, cfg);
+    checkActivity('task.updated', undefined, 'completed');
+    loadPersistedTasks(cfg);
+    assert.equal(getTasksForUi().find((task) => task.task_id === taskId).updated_at, now);
+  } finally {
+    unsub();
+    nowMock.mock.restore();
     spawnMock.mock.restore();
     syncBuiltinESMExports();
     await fsp.rm(tmpDir, { recursive: true, force: true });
@@ -801,10 +953,18 @@ test('task summaries include promptHead and origin for panel, MCP, direct, and l
       events: [],
     };
     await fsp.writeFile(path.join(taskDir, 'legacy-task-1.json'), JSON.stringify(legacy));
+    const lastActivity = legacy.finishedAt + 3000;
+    await fsp.writeFile(path.join(taskDir, 'legacy-task-2.json'), JSON.stringify({
+      ...legacy,
+      id: 'legacy-task-2',
+      timeline: [{ ts: new Date(lastActivity).toISOString() }, { ts: legacy.finishedAt + 1000 }],
+    }));
     loadPersistedTasks(cfg);
     const legacyTask = getTasksForUi().find((item) => item.task_id === 'legacy-task-1');
     assert.equal(legacyTask.origin, 'gemini');
     assert.equal(legacyTask.promptHead, `${'x'.repeat(40)}…`);
+    assert.equal(legacyTask.updated_at, legacy.finishedAt);
+    assert.equal(getTasksForUi().find((item) => item.task_id === 'legacy-task-2').updated_at, lastActivity);
   } finally {
     unsub();
     spawnMock.mock.restore();

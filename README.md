@@ -11,7 +11,7 @@ Windows 原生 **MCP Streamable HTTP + OAuth 2.0** 桥接网关与本地 **Codex
 - **双端联动（Gemini 派发 + 面板直发）**：既支持在 `gemini.google.com` 对话中通过 MCP 调度本机工具与 Codex，也支持直接在 Chrome 侧边栏底部输入指令新建任务或续跑会话。
 - **Chrome Side Panel 实时对话流**：
   - 按 `session_id` 聚合多轮对话，支持完整 Markdown 渲染、代码块一键复制、折叠思考过程与命令输出、逐文件红绿 Git Diff，以及文件路径胶囊（左键菜单 / 右键在 Windows 资源管理器中定位高亮）。
-  - 会话列表按执行引擎高亮区分：**蓝色 `Codex · 模型`**（优先排在前列）与 **紫色 `Gemini 直连`**；发起方（`🧭 Gemini` / `⌨️ 面板`）以次要角标展示。
+  - 会话列表统一按最新消息或事件的活跃时间倒序排列。执行引擎以**蓝色 `Codex · 模型`**和**紫色 `Gemini 直连`**区分，发起方（`🧭 Gemini` / `⌨️ 面板`）以次要角标展示。
   - 实时工具调用卡片：所有 MCP 工具调用经 SSE 推送 `tool.started` / `tool.progress` / `tool.completed` / `tool.failed`（含可读参数摘要、状态、退出码与耗时），`shell_run` 运行输出实时增量流式展示。
 - **Gemini 直接操作实时同步（`gemini-direct`）**：Gemini 网页端直接调用 `fs_*` 改写或 `shell_run` 时，自动按工作区持续归并展示为独立记录（含统一 Diff），与 Codex 会话隔离；在面板中自动以只读模式呈现。
 - **目录浏览器与持久化默认配置**：面板内置允许目录的逐层子目录浏览、最近有效目录记忆与中文路径校验；在面板切换默认模型（默认 `gpt-6.1-sol`）与推理强度后实时落盘，对后续未显式指定模型的任务生效。
@@ -71,7 +71,7 @@ gemini-bridge (Node.js 零外部依赖)
 |---|---|---|
 | `agent_list` | 查看可用 Agent | 列出已接入 Agent、可选模型目录（`cc-switch-model-catalog.json`）、推理档位、`allowedRoots` 与最近任务 |
 | `agent_run` | 派发任务 | 调起本地 `codex exec --json`，支持 `model` 与 `reasoning_effort`（未传时依次采用面板默认与 `gpt-6.1-sol`）；超时转后台 `task_id` |
-| `agent_status` | 查看任务反馈 | 支持 `wait_ms` 长轮询（默认 25s、上限 45s）；返回状态、`session_id`、精简摘要与 `git.diffStat`，按需传 `include_details` / `include_diff` |
+| `agent_status` | 查看任务反馈 | 支持 `wait_ms` 长轮询（默认 45s、上限 45s）；返回状态、`session_id`、精简摘要与 `git.diffStat`，按需传 `include_details` / `include_diff` |
 | `agent_resume` | 同上下文续跑 | 传 `session_id` 调 `codex exec resume` 继续同一事务，支持切换 `model` 或 `reasoning_effort` |
 | `agent_stop` | 停止 Agent 任务 | 终止运行中的 Agent 子进程树 |
 
