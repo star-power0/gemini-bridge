@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 - MCP 工具标注：20 个工具全部补齐 `title` 与 `annotations`，`tools/list` 透传。10 个只读工具（`fs_list` / `fs_read` / `fs_stat` / `fs_glob` / `fs_search` / `git_status` / `git_diff` / `shell_status` / `agent_list` / `agent_status`）标记 `readOnlyHint: true`，写工具按真实能力标注，供 Gemini 网页端区分只读与写入操作。
 - 工具调用事件：所有 MCP 工具调用统一经 SSE `task.item` 推送 `tool.started` / `tool.progress` / `tool.completed` / `tool.failed`（含工具名、脱敏参数摘要、状态、耗时）；`shell_run` 运行中输出按 500ms 节流增量推送。
@@ -17,22 +19,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 - 服务端公开图标与 MCP 图标元数据（`server.mjs` / `lib/mcp.mjs` / `lib/oauth.mjs`）：暴露 `/favicon.ico`（内嵌 16/48px PNG 的标准 ICO）、`/favicon.png`、`/icon.png`、`/icon-128.png`、`/icon-48.png`、`/icon-16.png` 与 `/apple-touch-icon.png`（允许公网隧道访问并带 CORS 与缓存头），并在公网根路径 `/` 提供仅含图标声明的极简公开页（`/ui` 与 `/api/*` 仍严格 `403`）；MCP `initialize` `serverInfo` 中附加 `title`、`websiteUrl` 与 `icons`（含公开 URL 与 Data URI）。
 - Chrome 扩展图标修补（`chrome-extension/gemini-icon.js`、`manifest.json`）：针对 Gemini 网页端 `@` 菜单（`<img src="">` 裂图）与关联应用卡片（默认拼图图标），在 `https://gemini.google.com/*` 本地替换为扩展内置的极简黑白品牌图标。
 - 侧边栏底部输入区：支持新建任务、续跑当前对话、自定义模型与推理强度下拉菜单、目录浏览与手动校验、停止任务。
-
-### Changed
-- 侧边栏界面重构与瘦身（`public/index.html`）：
-  - 会话列表统一按最新消息或事件的活跃时间倒序排列，收到新活动的会话实时上浮。执行引擎以蓝色 `Codex · 模型` 和紫色 `Gemini 直连` 区分，发起方作为次要角标，状态标签单行横排。
-  - 底部输入区压缩为紧凑工具栏与单卡结构（模式切换与目录胶囊同行，模型与推理胶囊内嵌于输入卡底部），Gemini 直连会话下自动隐藏模型与推理选择并禁用续跑；顶部元信息栏去掉重复的全路径大块框，保留紧凑可点击目录胶囊。
-  - 固定顶栏 + 独立滚动对话区 + 底部输入区布局；主题首帧不再闪烁；断线显示横幅并可手动重连；内容未变化不重绘并保持滚动位置；新增「回到底部」按钮、代码块复制按钮、表格横向滚动、窄屏适配与键盘焦点样式；SSE 解析容错并防止旧事件覆盖新状态。
-- `gemini-direct` 直接操作改为按同一工作目录持续归并（不再按 5 分钟窗口切分），换目录才新建条目；`SERVER_INSTRUCTIONS` 补充同事务续跑规则。
-- Gemini 直接调用的工具在对话流中以工具卡片展示，参数摘要改为可读的「键: 值」格式。
-- 面板发起的任务显示为「面板指令」，Gemini 发起的仍显示为「Gemini 指令」。
-
-### Fixed
-- 统一 `package.json` 版本号至 `0.2.0`，并使 `lib/mcp.mjs` 的 `SERVER_INFO.version` 直接读取 `package.json` 单一来源。
-- `danger-full-access` 在 `codex exec` 与 `codex exec resume` 中统一透传 `--dangerously-bypass-approvals-and-sandbox`，新任务不再使用 `-s danger-full-access`。
-- `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
-
-### Added
 - `agent_status` 新增 `wait_ms` 长轮询等待参数（默认 `45000ms`、上限 `45000ms`）：任务仍在运行时服务端先等待至完成或超时再返回，减少 Gemini 网页端空转轮询与中途反问（含单元测试覆盖）。
 - 新增仅限本机访问的 `POST /api/open-in-explorer` 接口与 `resolveRevealTarget` 校验逻辑（`lib/config.mjs` / `server.mjs`），支持在校验 `allowedRoots` 后通过系统资源管理器精确高亮选中本地文件（文件已删时自动回退至所在目录）。
 - 新增 5 个适配 `Gemini Bridge` 工具链的核心工程技能包（`gemini-skills/`），并全部录入 Gemini 网页端「技能」库：
@@ -41,18 +27,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
   - `systematic-debugging`（四阶段根因调试与证据取证）
   - `code-review-and-verify`（Diff 审查 + 新鲜实测验证 + TDD 回归保护）
   - `frontend-ui-director`（设计基线、反 AI 模板味、浅/深双主题与大屏规范）
-- 新增 Gemini 直接操作实时同步（`gemini-direct`）：Gemini 网页端直接调用 `fs_write` / `fs_edit` / `fs_move` / `fs_delete` 与 `shell_run` 时，自动按工作区 2 分钟短时窗聚合并推送至侧边栏 UI，生成标准 unified `diff --git` 供逐文件红绿 Diff 展开查看与资源管理器定位，同时在 `agent_list`/`agent_status` 默认回退中保持与 Codex 任务隔离。
+- 新增 Gemini 直接操作实时同步（`gemini-direct`）：Gemini 网页端直接调用 `fs_write` / `fs_edit` / `fs_move` / `fs_delete` 与 `shell_run` 时，自动按工作区聚合并推送至侧边栏 UI，生成标准 unified `diff --git` 供逐文件红绿 Diff 展开查看与资源管理器定位，同时在 `agent_list`/`agent_status` 默认回退中保持与 Codex 任务隔离。
 
 ### Changed
+- 侧边栏界面重构与瘦身（`public/index.html`）：
+  - 会话列表统一按最新消息或事件的活跃时间倒序排列，收到新活动的会话实时上浮。执行引擎以蓝色 `Codex · 模型` 和紫色 `Gemini 直连` 区分，发起方作为次要角标，状态标签单行横排。
+  - 底部输入区压缩为紧凑工具栏与单卡结构（模式切换与目录胶囊同行，模型与推理胶囊内嵌于输入卡底部），Gemini 直连会话下自动隐藏模型与推理选择并禁用续跑；顶部元信息栏去掉重复的全路径大块框，保留紧凑可点击目录胶囊。
+  - 固定顶栏 + 独立滚动对话区 + 底部输入区布局；主题首帧不再闪烁；断线显示横幅并可手动重连；内容未变化不重绘并保持滚动位置；新增「回到底部」按钮、代码块复制按钮、表格横向滚动、窄屏适配与键盘焦点样式；SSE 解析容错并防止旧事件覆盖新状态。
+  - 重构为 Agent 对话流布局：按 `session_id` 聚合多轮对话，支持完整 Markdown 渲染、自定义气泡搜索会话选择器、底部按 `diff --git` 逐文件拆分的红绿 Diff 折叠栏、本地文件路径胶囊与右键资源管理器定位、可调字号开关（`A-` / `A+`），以及浅/深双主题配色优化。
+- `gemini-direct` 直接操作改为按同一工作目录持续归并（不再按时间窗口切分），换目录才新建条目；`SERVER_INSTRUCTIONS` 与 `CONNECTOR-BRIEF.md` 补充分工边界、自动等跑完与同事务续跑规则。
+- Gemini 直接调用的工具在对话流中以工具卡片展示，参数摘要改为可读的「键: 值」格式；面板发起的任务显示为「面板指令」，Gemini 发起的仍显示为「Gemini 指令」。
 - 本机 `config.json` 的 `agents.codex.defaultSandbox` 调整为 `danger-full-access`，其余配置保持原样。
-- 重构侧边栏监控界面（`public/index.html`）为 Agent 对话流布局：按 `session_id` 聚合多轮对话，支持完整 Markdown 渲染（标题、加粗、行内/块级代码、多级缩进列表、表格、可点击链接），默认折叠思考过程与终端命令为单行紧凑胶囊，并将改动文件列表与红绿 Git Diff 统一收纳到每轮底部折叠栏，同时压缩顶部状态栏。
-- 全面升级侧边栏 UI 交互与视觉体验（`public/index.html`）：
-  - 用自定义气泡搜索弹窗替换原生 `<select>` 会话选择器（自动清理 Markdown 噪点标题并展示状态/模型/轮数/相对时间）。
-  - 底部「本轮改动文件」按 `diff --git` 逐文件独立拆分，支持每行状态徽章、增删行数统计、单独展开/收起单文件 Diff、悬停操作按钮。
-  - 正文中的本地文件链接与文件路径胶囊化，支持左键快捷菜单与右键「在资源管理器中打开」「复制路径」「复制路径:行号」，网页外链统一新标签页打开（带 `↗` 标记）。
-  - 默认正文字号微调为 `15px` 并提供顶部 `A-` / `A+` 实时可调字号开关（持久化至 `localStorage`）。
-  - 优化 Git Diff、代码块与命令输出区的浅/深双主题配色：浅色模式改用清爽浅灰底（`#fafbfd` / `#f3f6fa`）配高对比红绿 Diff 左侧标线，深色模式改用带层次感的深蓝灰表面（`#141d2e` / `#162033`），并修正 Diff 换行空隙问题。
-- 优化 `lib/mcp.mjs` `SERVER_INSTRUCTIONS` 与 `CONNECTOR-BRIEF.md`：明确 Gemini 自行处理与派发 Codex 的分工边界、要求持续等待至任务完成再自动整理交付（不中途停下反问），并设定清晰自然的中文汇报语态（不照抄日志、不幼稚、不用排比）。
+
+### Fixed
+- 统一 `package.json` 版本号管理，使 `lib/mcp.mjs` 的 `SERVER_INFO.version` 直接读取 `package.json` 单一来源。
+- `danger-full-access` 在 `codex exec` 与 `codex exec resume` 中统一透传 `--dangerously-bypass-approvals-and-sandbox`，新任务不再使用 `-s danger-full-access`。
+- `agent_resume` 支持显式 `sandbox`，省略时沿用同一 Agent、工作区和会话的最近任务模式，无记录时回退至配置默认值；补充三种模式、显式覆盖、配置回退及续跑继承的回归测试。
 
 ## [0.2.0] - 2026-11-28
 

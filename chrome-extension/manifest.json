@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gemini Bridge · Codex Side Panel",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "在 Chrome 右侧边栏实时查看 Gemini 派发给本地 Codex 的思考过程、终端命令与文件改动。",
   "permissions": [
     "sidePanel"
