@@ -10,13 +10,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0
 - MCP 工具标注：20 个工具全部补齐 `title` 与 `annotations`，`tools/list` 透传。10 个只读工具（`fs_list` / `fs_read` / `fs_stat` / `fs_glob` / `fs_search` / `git_status` / `git_diff` / `shell_status` / `agent_list` / `agent_status`）标记 `readOnlyHint: true`，写工具按真实能力标注，供 Gemini 网页端区分只读与写入操作。
 - 工具调用事件：所有 MCP 工具调用统一经 SSE `task.item` 推送 `tool.started` / `tool.progress` / `tool.completed` / `tool.failed`（含工具名、脱敏参数摘要、状态、耗时）；`shell_run` 运行中输出按 500ms 节流增量推送。
 - 面板任务接口（仅限本机直连）：
-  - `GET /api/models` 返回模型目录与推理强度档位。
+  - `GET /api/models` 返回模型目录与推理强度档位，默认模型调整为 `gpt-6.1-sol`。
   - `POST /api/tasks` 新建任务，`POST /api/tasks/:id/resume` 续跑指定任务（可切换模型与推理强度），`POST /api/tasks/:id/stop` 停止任务。
-  - 经面板发起的任务带 `source: "panel"` 标记，与 Gemini 发起的任务区分。
-- 侧边栏底部输入区：支持新建任务、续跑当前对话、选择模型与推理强度、停止任务。
+  - `POST /api/settings` 持久化面板选择的默认模型与推理强度；`POST /api/workspace-check`、`GET /api/workspace-default`、`GET /api/workspace-children` 提供目录校验（中文报错）、可用默认目录回退与逐层子目录浏览。
+  - 经面板发起的任务带 `source: "panel"` 标记，任务摘要附加 `promptHead` 与 `origin`。
+- 服务端公开图标与 MCP 图标元数据（`server.mjs` / `lib/mcp.mjs` / `lib/oauth.mjs`）：暴露 `/favicon.ico`（内嵌 16/48px PNG 的标准 ICO）、`/favicon.png`、`/icon.png`、`/icon-128.png`、`/icon-48.png`、`/icon-16.png` 与 `/apple-touch-icon.png`（允许公网隧道访问并带 CORS 与缓存头），并在 MCP `initialize` `serverInfo` 中附加 `title`、`websiteUrl` 与 `icons`（含公开 URL 与 Data URI）。
+- 侧边栏底部输入区：支持新建任务、续跑当前对话、自定义模型与推理强度下拉菜单、目录浏览与手动校验、停止任务。
 
 ### Changed
-- 侧边栏界面改造（`public/index.html`）：固定顶栏 + 独立滚动对话区 + 底部输入区布局；主题首帧不再闪烁；断线显示横幅并可手动重连；内容未变化不重绘并保持滚动位置；新增「回到底部」按钮、代码块复制按钮、表格横向滚动、窄屏适配与键盘焦点样式；SSE 解析容错并防止旧事件覆盖新状态。
+- 侧边栏界面重构与瘦身（`public/index.html`）：
+  - 会话列表改按执行引擎（`Codex · 模型` 蓝色 vs `Gemini 直连` 紫色）作主色区分，Codex 会话优先排在列表前列，发起方降为次要角标，状态标签单行横排不换行。
+  - 底部输入区压缩为紧凑工具栏与单卡结构（模式切换与目录胶囊同行，模型与推理胶囊内嵌于输入卡底部），Gemini 直连会话下自动隐藏模型与推理选择并禁用续跑；顶部元信息栏去掉重复的全路径大块框，保留紧凑可点击目录胶囊。
+  - 固定顶栏 + 独立滚动对话区 + 底部输入区布局；主题首帧不再闪烁；断线显示横幅并可手动重连；内容未变化不重绘并保持滚动位置；新增「回到底部」按钮、代码块复制按钮、表格横向滚动、窄屏适配与键盘焦点样式；SSE 解析容错并防止旧事件覆盖新状态。
+- `gemini-direct` 直接操作改为按同一工作目录持续归并（不再按 5 分钟窗口切分），换目录才新建条目；`SERVER_INSTRUCTIONS` 补充同事务续跑规则。
 - Gemini 直接调用的工具在对话流中以工具卡片展示，参数摘要改为可读的「键: 值」格式。
 - 面板发起的任务显示为「面板指令」，Gemini 发起的仍显示为「Gemini 指令」。
 

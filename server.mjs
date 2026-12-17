@@ -15,10 +15,61 @@ import { OAuthManager } from './lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from './lib/mcp.mjs';
 import {
   subscribeAgentEvents, getTasksForUi, getTaskForUi, loadPersistedTasks, getCodexModelOptions,
+  loadUiDefaults, updateUiDefaults, checkWorkspace, getDefaultWorkspace, listWorkspaceChildren,
 } from './lib/agents.mjs';
 
 const UI_HTML_PATH = path.join(ROOT_DIR, 'public', 'index.html');
+const ICONS_DIR = path.join(ROOT_DIR, 'chrome-extension', 'icons');
 const MAX_REQUEST_BODY = 4 * 1024 * 1024;
+
+function buildIcoFromPngs(pngBuffers) {
+  const valid = pngBuffers.filter((b) => Buffer.isBuffer(b) && b.length >= 24);
+  if (!valid.length) return null;
+  const headerSize = 6 + valid.length * 16;
+  const header = Buffer.alloc(headerSize);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type: ICO
+  header.writeUInt16LE(valid.length, 4);
+  let offset = headerSize;
+  valid.forEach((png, idx) => {
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    const pos = 6 + idx * 16;
+    header.writeUInt8(width >= 256 ? 0 : width, pos);
+    header.writeUInt8(height >= 256 ? 0 : height, pos + 1);
+    header.writeUInt8(0, pos + 2);
+    header.writeUInt8(0, pos + 3);
+    header.writeUInt16LE(1, pos + 4);
+    header.writeUInt16LE(32, pos + 6);
+    header.writeUInt32LE(png.length, pos + 8);
+    header.writeUInt32LE(offset, pos + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([header, ...valid]);
+}
+
+function loadIconAssets() {
+  const readIcon = (name) => {
+    const file = path.join(ICONS_DIR, name);
+    return fs.existsSync(file) ? fs.readFileSync(file) : null;
+  };
+  const png16 = readIcon('icon16.png');
+  const png48 = readIcon('icon48.png');
+  const png128 = readIcon('icon128.png');
+  const ico = buildIcoFromPngs([png16, png48]);
+  const assets = new Map();
+  if (ico) assets.set('/favicon.ico', { body: ico, type: 'image/x-icon' });
+  if (png128) {
+    for (const p of ['/favicon.png', '/icon.png', '/icon-128.png', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png']) {
+      assets.set(p, { body: png128, type: 'image/png' });
+    }
+  }
+  if (png48) assets.set('/icon-48.png', { body: png48, type: 'image/png' });
+  if (png16) assets.set('/icon-16.png', { body: png16, type: 'image/png' });
+  return assets;
+}
+
+const ICON_ASSETS = loadIconAssets();
 
 function sendJson(res, status, body, extraHeaders = {}) {
   const payload = JSON.stringify(body, null, 2);
@@ -100,6 +151,7 @@ function isDirectLocalhost(req) {
 
 const initCfg = loadConfig({ force: true });
 loadPersistedTasks(initCfg);
+loadUiDefaults(initCfg);
 const oauth = new OAuthManager(initCfg);
 const registry = buildToolRegistry();
 
@@ -115,6 +167,19 @@ async function handleRequest(req, res) {
     });
   }
 
+  // Public icon & favicon routes for Gemini Web connector / browser tabs.
+  if ((req.method === 'GET' || req.method === 'HEAD') && ICON_ASSETS.has(url.pathname)) {
+    const asset = ICON_ASSETS.get(url.pathname);
+    res.writeHead(200, {
+      'content-type': asset.type,
+      'content-length': asset.body.length,
+      'cache-control': 'public, max-age=86400',
+      'access-control-allow-origin': '*',
+    });
+    res.end(req.method === 'HEAD' ? undefined : asset.body);
+    return;
+  }
+
   // Local-only Side Panel UI, live SSE stream, and OS Explorer reveal.
   if (
     url.pathname === '/'
@@ -123,6 +188,10 @@ async function handleRequest(req, res) {
     || url.pathname.startsWith('/api/tasks/')
     || url.pathname === '/api/agents'
     || url.pathname === '/api/models'
+    || url.pathname === '/api/settings'
+    || url.pathname === '/api/workspace-check'
+    || url.pathname === '/api/workspace-default'
+    || url.pathname === '/api/workspace-children'
     || url.pathname === '/api/stream'
     || url.pathname === '/api/open-in-explorer'
   ) {
@@ -172,6 +241,37 @@ async function handleRequest(req, res) {
 
     if (req.method === 'GET' && url.pathname === '/api/models') {
       return sendJson(res, 200, getCodexModelOptions());
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/workspace-default') {
+      return sendJson(res, 200, { workspace: getDefaultWorkspace(cfg) });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/workspace-children') {
+      try {
+        return sendJson(res, 200, listWorkspaceChildren(url.searchParams.get('path'), cfg));
+      } catch (err) {
+        return sendEndpointError(res, err);
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/settings') {
+      try {
+        const body = await readJson(req, 64 * 1024);
+        return sendJson(res, 200, { defaults: updateUiDefaults(body, cfg) });
+      } catch (err) {
+        return sendEndpointError(res, err);
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/workspace-check') {
+      try {
+        const body = await readJson(req, 64 * 1024);
+        const result = checkWorkspace(body?.workspace, cfg);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err?.message || String(err) });
+      }
     }
 
     if (req.method === 'GET' && url.pathname === '/api/tasks') {
@@ -296,11 +396,12 @@ async function handleRequest(req, res) {
       return sendJson(res, 405, { error: 'method_not_allowed' });
     }
 
+    const issuer = oauth.getIssuer(req, cfg);
     const body = await readJson(req, MAX_REQUEST_BODY);
     if (Array.isArray(body)) {
       const responses = [];
       for (const item of body) {
-        const r = await handleMcpMessage(item, registry, cfg);
+        const r = await handleMcpMessage(item, registry, cfg, { baseUrl: issuer });
         if (r.body) responses.push(r.body);
       }
       if (responses.length === 0) {
@@ -311,7 +412,7 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, responses);
     }
 
-    const result = await handleMcpMessage(body, registry, cfg);
+    const result = await handleMcpMessage(body, registry, cfg, { baseUrl: issuer });
     if (!result.body) {
       res.writeHead(result.status || 202);
       res.end();

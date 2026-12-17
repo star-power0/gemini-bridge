@@ -14,7 +14,11 @@ import { PassThrough } from 'node:stream';
 import { DEFAULT_CONFIG, safeResolve, resolveRevealTarget, unifiedFileDiff, HttpError } from '../lib/config.mjs';
 import { OAuthManager } from '../lib/oauth.mjs';
 import { buildToolRegistry, handleMcpMessage } from '../lib/mcp.mjs';
-import { buildCodexArgs, getCodexModelOptions, getTasksForUi, subscribeAgentEvents } from '../lib/agents.mjs';
+import {
+  DEFAULT_MODEL, buildCodexArgs, getCodexModelOptions, getTasksForUi, subscribeAgentEvents,
+  loadUiDefaults, updateUiDefaults, checkWorkspace, getDefaultWorkspace, listWorkspaceChildren,
+  loadPersistedTasks,
+} from '../lib/agents.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -95,18 +99,25 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   const init = await handleMcpMessage({
     jsonrpc: '2.0', id: 1, method: 'initialize',
     params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } },
-  }, reg, cfg);
+  }, reg, cfg, { baseUrl: 'https://bridge.example.com' });
   assert.equal(init.status, 200);
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   assert.equal(init.body.result.serverInfo.name, 'gemini-bridge');
   assert.equal(init.body.result.serverInfo.version, pkg.version);
+  assert.equal(init.body.result.serverInfo.websiteUrl, 'https://bridge.example.com');
+  assert.ok(Array.isArray(init.body.result.serverInfo.icons) && init.body.result.serverInfo.icons.length >= 2);
+  assert.equal(init.body.result.serverInfo.icons[0].src, 'https://bridge.example.com/icon-128.png');
+  assert.ok(init.body.result.serverInfo.icons.some((ic) => ic.src.startsWith('data:image/png;base64,')));
   assert.match(init.body.result.instructions, /agent_run/);
+  assert.match(init.body.result.instructions, /3\) Resume, never restart/);
 
   const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, reg, cfg);
   const names = list.body.result.tools.map((t) => t.name);
   for (const expected of ['fs_read', 'fs_write', 'fs_edit', 'shell_run', 'git_status', 'agent_list', 'agent_run', 'agent_status', 'agent_resume']) {
     assert.ok(names.includes(expected), `missing tool: ${expected}`);
   }
+  const resumeTool = list.body.result.tools.find((t) => t.name === 'agent_resume');
+  assert.match(resumeTool.description, /Always prefer this over agent_run while a task is still in progress\.$/);
 
   const agentsRes = await handleMcpMessage({
     jsonrpc: '2.0', id: 3, method: 'tools/call',
@@ -115,6 +126,7 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
   const parsed = JSON.parse(agentsRes.body.result.content[0].text);
   const codex = parsed.agents.find((a) => a.name === 'codex');
   assert.ok(codex, 'codex adapter must be listed');
+  assert.deepEqual(parsed.allowedRoots, [REPO_ROOT]);
   assert.equal(typeof codex.available, 'boolean');
   assert.ok(Array.isArray(codex.supportedReasoningEfforts));
   assert.ok(codex.supportedReasoningEfforts.includes('high'));
@@ -133,6 +145,7 @@ test('MCP registry initializes, lists tools, and reports codex adapter', async (
 test('public/index.html and chrome-extension manifest exist and are valid', () => {
   const html = fs.readFileSync(path.join(REPO_ROOT, 'public', 'index.html'), 'utf8');
   assert.match(html, /EventSource\('\/api\/stream'\)/);
+  assert.match(html, /href="\/icon-128\.png"/);
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'chrome-extension', 'manifest.json'), 'utf8'));
   assert.equal(manifest.manifest_version, 3);
   assert.ok(manifest.permissions.includes('sidePanel'));
@@ -346,9 +359,42 @@ test('direct fs_* mutations and shell_run stream unified diffs to UI and merge p
     assert.ok(t.timeline.some((it) => it.kind === 'file_change' && it.title === 'fs_edit'));
     assert.ok(t.timeline.some((it) => it.kind === 'command' && it.exitCode === 0 && /123/.test(it.output)));
     assert.match(t.file_changes.diff, /diff --git a\/app\.js b\/app\.js/);
+    assert.equal(t.origin, 'gemini');
+    assert.equal(typeof t.promptHead, 'string');
     assert.ok(events.some((ev) => ev.type === 'task.created' && ev.task.agent === 'gemini-direct'));
   } finally {
     unsub();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('direct operations always merge per workspace regardless of elapsed time', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-direct-window-'));
+  const wsA = path.join(tmpDir, 'ws-a');
+  const wsB = path.join(tmpDir, 'ws-b');
+  await fsp.mkdir(wsA, { recursive: true });
+  await fsp.mkdir(wsB, { recursive: true });
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state') };
+  const reg = buildToolRegistry();
+  const call = (name, args) => reg.byName.get(name).handler(args, cfg);
+  let now = 1_000_000;
+  const nowMock = t.mock.method(Date, 'now', () => now);
+  try {
+    const fileA = path.join(wsA, 'a.txt');
+    await call('fs_write', { path: fileA, content: 'one' });
+    now += 3 * 60 * 60 * 1000;
+    await call('fs_edit', { path: fileA, old_string: 'one', new_string: 'two' });
+    const tasksA = getTasksForUi().filter((task) => task.agent === 'gemini-direct' && task.workspace.toLowerCase() === wsA.toLowerCase());
+    assert.equal(tasksA.length, 1);
+    assert.equal(tasksA[0].timeline.filter((it) => it.kind === 'file_change').length, 2);
+
+    const fileB = path.join(wsB, 'b.txt');
+    await call('fs_write', { path: fileB, content: 'x' });
+    const tasksB = getTasksForUi().filter((task) => task.agent === 'gemini-direct' && task.workspace.toLowerCase() === wsB.toLowerCase());
+    assert.equal(tasksB.length, 1);
+    assert.notEqual(tasksB[0].task_id, tasksA[0].task_id);
+  } finally {
+    nowMock.mock.restore();
     await fsp.rm(tmpDir, { recursive: true, force: true });
   }
 });
@@ -534,4 +580,232 @@ test('Codex model options expose catalog models and reasoning effort tiers', () 
   const options = getCodexModelOptions();
   assert.ok(Array.isArray(options.models));
   assert.deepEqual(options.reasoning_efforts, ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']);
+  assert.equal(DEFAULT_MODEL, 'gpt-6.1-sol');
+  assert.equal(options.defaults.model, 'gpt-6.1-sol');
+  assert.equal(options.defaults.reasoning_effort, null);
+});
+
+test('UI defaults control agent_run model selection, yield to explicit values, and persist', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-settings-'));
+  const stateDir = path.join(tmpDir, 'state');
+  const cfg = {
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir,
+    agents: { codex: { executable: process.execPath, defaultSandbox: 'read-only' } },
+  };
+  const calls = [];
+  const spawnMock = t.mock.method(childProcess, 'spawn', (_exe, args) => {
+    calls.push(args);
+    const child = new EventEmitter();
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    setImmediate(() => {
+      child.stdout.end(JSON.stringify({ type: 'thread.started', thread_id: 'settings-session' }) + '\n');
+      child.emit('exit', 0);
+    });
+    return child;
+  });
+  syncBuiltinESMExports();
+  const run = buildToolRegistry().byName.get('agent_run');
+  try {
+    loadUiDefaults(cfg);
+    assert.deepEqual(getCodexModelOptions().defaults, { model: 'gpt-6.1-sol', reasoning_effort: null });
+
+    await run.handler({ workspace: tmpDir, prompt: 'default model', wait_ms: 1000 }, cfg);
+    assert.ok(calls.at(-1).includes('-m') && calls.at(-1).includes('gpt-6.1-sol'));
+    assert.ok(!calls.at(-1).some((arg) => String(arg).includes('model_reasoning_effort')));
+
+    const saved = updateUiDefaults({ model: 'panel-model', reasoning_effort: 'high' }, cfg);
+    assert.deepEqual(saved, { model: 'panel-model', reasoning_effort: 'high' });
+    const persisted = JSON.parse(fs.readFileSync(path.join(stateDir, 'ui-defaults.json'), 'utf8'));
+    assert.deepEqual(persisted, { model: 'panel-model', reasoningEffort: 'high' });
+    assert.deepEqual(getCodexModelOptions().defaults, { model: 'panel-model', reasoning_effort: 'high' });
+
+    await run.handler({ workspace: tmpDir, prompt: 'panel model', wait_ms: 1000 }, cfg);
+    assert.ok(calls.at(-1).includes('panel-model'));
+    assert.ok(calls.at(-1).includes('model_reasoning_effort="high"'));
+
+    await run.handler({
+      workspace: tmpDir, prompt: 'explicit model', model: 'explicit-model', reasoning_effort: 'low', wait_ms: 1000,
+    }, cfg);
+    assert.ok(calls.at(-1).includes('explicit-model'));
+    assert.ok(calls.at(-1).includes('model_reasoning_effort="low"'));
+    assert.ok(!calls.at(-1).includes('panel-model'));
+
+    loadUiDefaults({ ...cfg, stateDir: path.join(tmpDir, 'empty-state') });
+    assert.deepEqual(getCodexModelOptions().defaults, { model: 'gpt-6.1-sol', reasoning_effort: null });
+    loadUiDefaults(cfg);
+    assert.deepEqual(getCodexModelOptions().defaults, { model: 'panel-model', reasoning_effort: 'high' });
+
+    const cleared = updateUiDefaults({ reasoning_effort: '' }, cfg);
+    assert.deepEqual(cleared, { model: 'panel-model', reasoning_effort: null });
+    loadUiDefaults(cfg);
+    assert.deepEqual(getCodexModelOptions().defaults, { model: 'panel-model', reasoning_effort: null });
+
+    assert.throws(() => updateUiDefaults({ model: '' }, cfg), HttpError);
+    assert.throws(() => updateUiDefaults({ reasoning_effort: 'bogus' }, cfg), HttpError);
+  } finally {
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    loadUiDefaults({ ...DEFAULT_CONFIG, stateDir: path.join(tmpDir, 'reset-state') });
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('workspace check validates allowed directories and rejects invalid paths', async () => {
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-ws-check-'));
+  const allowed = path.join(tmpRoot, 'allowed');
+  const outside = path.join(tmpRoot, 'outside');
+  await fsp.mkdir(allowed, { recursive: true });
+  await fsp.mkdir(outside, { recursive: true });
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [allowed], stateDir: path.join(tmpRoot, 'state') };
+  try {
+    const ok = checkWorkspace(allowed, cfg);
+    assert.deepEqual(ok, { ok: true, workspace: fs.realpathSync.native(allowed) });
+    const outsideRes = checkWorkspace(outside, cfg);
+    assert.equal(outsideRes.ok, false);
+    assert.equal(outsideRes.error, '路径不在允许的工作区内');
+    const missingRes = checkWorkspace(path.join(allowed, 'missing'), cfg);
+    assert.equal(missingRes.ok, false);
+    assert.equal(missingRes.error, `工作目录不存在：${path.join(fs.realpathSync.native(allowed), 'missing')}`);
+    const file = path.join(allowed, 'file.txt');
+    await fsp.writeFile(file, 'x');
+    const fileRes = checkWorkspace(file, cfg);
+    assert.equal(fileRes.ok, false);
+    assert.equal(fileRes.error, `路径不是文件夹：${fs.realpathSync.native(file)}`);
+    const emptyRes = checkWorkspace('', cfg);
+    assert.equal(emptyRes.ok, false);
+    assert.equal(emptyRes.error, '请输入工作目录');
+  } finally {
+    await fsp.rm(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('default workspace uses the latest valid task workspace and falls back to allowedRoots[0]', async () => {
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-ws-default-'));
+  const ws = path.join(tmpRoot, 'proj');
+  await fsp.mkdir(ws, { recursive: true });
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [tmpRoot], stateDir: path.join(tmpRoot, 'state') };
+  try {
+    const reg = buildToolRegistry();
+    await reg.byName.get('fs_write').handler({ path: path.join(ws, 'a.txt'), content: 'x' }, cfg);
+    assert.equal(getDefaultWorkspace(cfg), fs.realpathSync.native(ws));
+    await fsp.rm(ws, { recursive: true, force: true });
+    assert.equal(getDefaultWorkspace(cfg), cfg.allowedRoots[0]);
+  } finally {
+    await fsp.rm(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('workspace children lists sorted subdirectories and rejects invalid paths', async () => {
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-ws-children-'));
+  const ws = path.join(tmpRoot, 'proj');
+  await fsp.mkdir(path.join(ws, 'beta'), { recursive: true });
+  await fsp.mkdir(path.join(ws, 'alpha'), { recursive: true });
+  await fsp.writeFile(path.join(ws, 'file.txt'), 'x');
+  const cfg = { ...DEFAULT_CONFIG, allowedRoots: [tmpRoot], stateDir: path.join(tmpRoot, 'state') };
+  try {
+    const realWs = fs.realpathSync.native(ws);
+    const result = listWorkspaceChildren(ws, cfg);
+    assert.deepEqual(result, {
+      path: realWs,
+      children: [
+        { name: 'alpha', path: path.join(realWs, 'alpha') },
+        { name: 'beta', path: path.join(realWs, 'beta') },
+      ],
+    });
+    assert.throws(
+      () => listWorkspaceChildren(path.dirname(tmpRoot), cfg),
+      (err) => err instanceof HttpError && err.status === 400 && err.message === '路径不在允许的工作区内',
+    );
+    assert.throws(
+      () => listWorkspaceChildren(path.join(ws, 'missing'), cfg),
+      (err) => err instanceof HttpError && err.status === 400 && err.message === `工作目录不存在：${path.join(realWs, 'missing')}`,
+    );
+    assert.throws(
+      () => listWorkspaceChildren('', cfg),
+      (err) => err instanceof HttpError && err.status === 400 && err.message === '请输入工作目录',
+    );
+    assert.throws(
+      () => listWorkspaceChildren(path.join(ws, 'file.txt'), cfg),
+      (err) => err instanceof HttpError && err.status === 400 && err.message === `路径不是文件夹：${fs.realpathSync.native(path.join(ws, 'file.txt'))}`,
+    );
+  } finally {
+    await fsp.rm(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('task summaries include promptHead and origin for panel, MCP, direct, and legacy tasks', async (t) => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'gb-summary-'));
+  const cfg = {
+    ...DEFAULT_CONFIG, allowedRoots: [tmpDir], stateDir: path.join(tmpDir, 'state'),
+    agents: { codex: { executable: process.execPath, defaultSandbox: 'read-only' } },
+  };
+  const spawnMock = t.mock.method(childProcess, 'spawn', () => {
+    const child = new EventEmitter();
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    setImmediate(() => {
+      child.stdout.end(JSON.stringify({ type: 'thread.started', thread_id: 'summary-session' }) + '\n');
+      child.emit('exit', 0);
+    });
+    return child;
+  });
+  syncBuiltinESMExports();
+  const reg = buildToolRegistry();
+  const events = [];
+  const unsub = subscribeAgentEvents((ev) => events.push(ev));
+  try {
+    const panelRun = await reg.byName.get('agent_run').handler(
+      { workspace: tmpDir, prompt: 'Fix the login bug. Then run tests.\nExtra details', wait_ms: 1000 },
+      cfg,
+      { source: 'panel' },
+    );
+    const mcpRun = await reg.byName.get('agent_run').handler(
+      { workspace: tmpDir, prompt: '修复登录问题；然后运行测试。', wait_ms: 1000 },
+      cfg,
+    );
+    const tasks = getTasksForUi();
+    const panelTask = tasks.find((item) => item.task_id === panelRun.task_id);
+    const mcpTask = tasks.find((item) => item.task_id === mcpRun.task_id);
+    assert.equal(panelTask.promptHead, 'Fix the login bug');
+    assert.equal(panelTask.origin, 'panel');
+    assert.equal(mcpTask.promptHead, '修复登录问题');
+    assert.equal(mcpTask.origin, 'gemini');
+    assert.ok(events.some((ev) => ev.type === 'task.created' && ev.task.task_id === panelRun.task_id
+      && ev.task.promptHead === 'Fix the login bug' && ev.task.origin === 'panel'));
+
+    const taskDir = path.join(cfg.stateDir, 'tasks');
+    await fsp.mkdir(taskDir, { recursive: true });
+    const legacy = {
+      id: 'legacy-task-1',
+      agent: 'codex',
+      workspace: tmpDir,
+      prompt: 'x'.repeat(50),
+      promptPreview: 'x'.repeat(50),
+      sandbox: 'read-only',
+      model: 'gpt-6.1-sol',
+      reasoningEffort: null,
+      sessionId: 'legacy-session',
+      status: 'completed',
+      exitCode: 0,
+      startedAt: Date.now() - 1000,
+      finishedAt: Date.now(),
+      lastMessage: '',
+      filesTouched: [],
+      timeline: [],
+      events: [],
+    };
+    await fsp.writeFile(path.join(taskDir, 'legacy-task-1.json'), JSON.stringify(legacy));
+    loadPersistedTasks(cfg);
+    const legacyTask = getTasksForUi().find((item) => item.task_id === 'legacy-task-1');
+    assert.equal(legacyTask.origin, 'gemini');
+    assert.equal(legacyTask.promptHead, `${'x'.repeat(40)}…`);
+  } finally {
+    unsub();
+    spawnMock.mock.restore();
+    syncBuiltinESMExports();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
 });

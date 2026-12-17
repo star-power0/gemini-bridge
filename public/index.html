@@ -16,6 +16,7 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gemini Bridge · Codex</title>
+  <link rel="icon" type="image/png" href="/icon-128.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -164,10 +165,10 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 12px 9px;
+      padding: 8px 12px 7px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .topbar-row {
       display: flex;
@@ -319,6 +320,7 @@
     }
     .switcher.open .switcher-popover { display: flex; }
     .switcher-search-wrap {
+      flex-shrink: 0;
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       background: var(--surface-soft);
@@ -336,6 +338,8 @@
     }
     .switcher-search:focus { border-color: var(--accent); }
     .switcher-list {
+      min-height: 0;
+      flex: 1 1 auto;
       overflow-y: auto;
       padding: 6px;
       display: flex;
@@ -343,9 +347,11 @@
       gap: 4px;
     }
     .thread-opt {
+      flex-shrink: 0;
       width: 100%;
       text-align: left;
       border: 1px solid transparent;
+      border-left: 3px solid transparent;
       background: transparent;
       color: var(--text);
       border-radius: 10px;
@@ -354,7 +360,7 @@
       font-family: inherit;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       transition: background 0.12s ease, border-color 0.12s ease;
     }
     .thread-opt:hover { background: var(--surface-soft); }
@@ -362,9 +368,16 @@
       background: var(--accent-soft);
       border-color: rgba(37, 99, 235, 0.28);
     }
+    .thread-opt[data-engine="codex"] { --engine-color: #2563eb; --engine-bg: rgba(37, 99, 235, 0.10); }
+    .thread-opt[data-engine="direct"] { --engine-color: #7c3aed; --engine-bg: rgba(124, 58, 237, 0.10); }
+    [data-theme="dark"] .thread-opt[data-engine="codex"] { --engine-color: #60a5fa; --engine-bg: rgba(96, 165, 250, 0.16); }
+    [data-theme="dark"] .thread-opt[data-engine="direct"] { --engine-color: #c4b5fd; --engine-bg: rgba(167, 139, 250, 0.16); }
+    .thread-opt[data-engine] { border-left-color: var(--engine-color); }
     .thread-opt-top {
+      width: 100%;
+      min-width: 0;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
@@ -372,10 +385,16 @@
       font-size: 13px;
       font-weight: 600;
       line-height: 1.4;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
       overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .thread-opt .pill {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      word-break: keep-all;
     }
     .thread-opt-meta {
       display: flex;
@@ -384,6 +403,27 @@
       gap: 6px;
       font-size: 11px;
       color: var(--text-subtle);
+    }
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--engine-bg);
+      color: var(--engine-color);
+    }
+    .engine-badge.codex { --engine-color: #2563eb; --engine-bg: rgba(37, 99, 235, 0.10); }
+    .engine-badge.direct { --engine-color: #7c3aed; --engine-bg: rgba(124, 58, 237, 0.10); }
+    [data-theme="dark"] .engine-badge.codex { --engine-color: #60a5fa; --engine-bg: rgba(96, 165, 250, 0.16); }
+    [data-theme="dark"] .engine-badge.direct { --engine-color: #c4b5fd; --engine-bg: rgba(167, 139, 250, 0.16); }
+    .origin-chip {
+      color: var(--text-subtle);
+      opacity: 0.82;
+      font-size: 10.5px;
     }
 
     /* Compact font zoom + theme controls */
@@ -1123,10 +1163,10 @@
     }
     .empty-state h3 { margin: 0 0 8px; color: var(--text); font-size: 16px; }
 
-    /* Bottom task composer */
+    /* Compact single-line composer dock */
     .composer-dock {
       flex: 0 0 auto;
-      padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+      padding: 7px 10px max(8px, env(safe-area-inset-bottom));
       background: var(--glass);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -1143,7 +1183,7 @@
     .composer-mode-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
       flex-wrap: wrap;
     }
@@ -1153,61 +1193,107 @@
       gap: 2px;
       padding: 2px;
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 8px;
       background: var(--surface-soft);
       flex-shrink: 0;
     }
     .mode-btn {
       border: none;
-      border-radius: 7px;
+      border-radius: 6px;
       background: transparent;
       color: var(--text-muted);
-      padding: 4px 10px;
+      padding: 3px 9px;
       font: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
+      line-height: 1.35;
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, color 0.12s ease;
     }
     .mode-btn:hover:not(.active):not(:disabled) { color: var(--text); background: var(--surface-hover); }
     .mode-btn.active {
-      background: var(--surface);
-      color: var(--accent);
+      background: var(--accent);
+      color: #ffffff;
       box-shadow: var(--shadow-sm);
     }
-    .mode-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mode-btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .composer-workspace {
+      position: relative;
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex: 1 1 220px;
+      gap: 4px;
+      flex: 1 1 160px;
       min-width: 0;
+    }
+    .composer-workspace.editing {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
     }
     .composer-workspace[hidden] { display: none; }
-    .composer-workspace-label {
-      flex-shrink: 0;
-      color: var(--text-subtle);
-      font-size: 11px;
+    .workspace-display {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 11.5px;
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .composer-workspace-input {
-      width: 100%;
+      flex: 1 1 200px;
       min-width: 0;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
-      padding: 5px 9px;
+      padding: 5px 8px;
       font: inherit;
       font-size: 12px;
+      line-height: 1.45;
+      resize: vertical;
     }
+    .workspace-choices {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .workspace-choices .mode-btn {
+      padding: 3px 7px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    .workspace-choices .mode-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .workspace-error {
+      flex: 1 0 100%;
+      color: var(--err-text);
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+    .workspace-error:empty { display: none; }
     .composer-card {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 8px 10px;
+      gap: 6px;
+      padding: 7px 9px;
       border: 1px solid var(--border-strong);
       border-radius: 12px;
       background: var(--surface);
       box-shadow: var(--shadow-sm);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
     .composer-card:focus-within {
       border-color: var(--accent);
@@ -1215,16 +1301,16 @@
     }
     .composer-input {
       width: 100%;
-      min-height: 44px;
-      max-height: 140px;
+      min-height: 34px;
+      max-height: 124px;
       resize: none;
       border: none;
       background: transparent;
       color: var(--text);
       font: inherit;
-      font-size: calc(var(--font-size) * 0.95);
-      line-height: 1.5;
-      padding: 2px 0;
+      font-size: calc(var(--font-size) * 0.93);
+      line-height: 1.45;
+      padding: 1px 2px;
       overflow-y: hidden;
     }
     .composer-input::placeholder { color: var(--text-subtle); }
@@ -1232,42 +1318,96 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
     }
     .composer-options {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex: 1 1 220px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .composer-select-wrap {
-      display: flex;
-      align-items: center;
       gap: 5px;
-      flex: 1 1 130px;
+      flex: 1 1 auto;
       min-width: 0;
     }
-    .composer-option-label {
-      flex-shrink: 0;
-      color: var(--text-subtle);
-      font-size: 11px;
-    }
-    .composer-select {
-      flex: 1;
+    .composer-picker {
+      position: relative;
       min-width: 0;
-      max-width: 100%;
+    }
+    #modelPicker {
+      flex: 1 1 auto;
+      max-width: 195px;
+    }
+    #reasoningPicker {
+      flex: 0 0 auto;
+    }
+    .composer-picker-trigger {
+      width: 100%;
+      height: 28px;
+      padding: 0 22px 0 9px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--surface);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      text-align: left;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+    }
+    .composer-picker-trigger:hover,
+    .composer-picker-trigger[aria-expanded="true"] {
+      border-color: var(--accent);
       color: var(--text);
-      padding: 5px 8px;
+      background: var(--surface);
+    }
+    .composer-picker-trigger::after {
+      content: '⌄';
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-54%);
+      font-size: 12px;
+      color: var(--text-subtle);
+      pointer-events: none;
+    }
+    .composer-picker-menu {
+      position: absolute;
+      z-index: 50;
+      left: 0;
+      min-width: 180px;
+      max-width: min(290px, calc(100vw - 28px));
+      bottom: calc(100% + 6px);
+      max-height: min(260px, 45vh);
+      overflow-y: auto;
+      padding: 5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      background: var(--surface-elevated);
+      box-shadow: var(--shadow-lg);
+    }
+    #reasoningPickerMenu {
+      left: auto;
+      right: 0;
+      min-width: 130px;
+    }
+    .composer-picker-menu[hidden] { display: none; }
+    .composer-picker-option {
+      width: 100%;
+      display: block;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
       font: inherit;
       font-size: 12px;
+      cursor: pointer;
     }
-    .composer-select:disabled { opacity: 0.55; }
+    .composer-picker-option:hover, .composer-picker-option.active { background: var(--accent-soft); color: var(--accent); }
+    .composer-picker-option[aria-selected="true"]::after { content: '✓'; float: right; font-weight: 700; }
     .composer-actions {
       display: flex;
       align-items: center;
@@ -1276,29 +1416,31 @@
       flex-shrink: 0;
     }
     .send-stop-btn {
-      min-width: 68px;
-      height: 32px;
+      min-width: 58px;
+      height: 28px;
       padding: 0 12px;
       border: 1px solid var(--accent);
-      border-radius: 9px;
+      border-radius: 8px;
       background: var(--accent);
-      color: var(--surface);
+      color: #ffffff;
       font: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
+      transition: filter 0.12s ease;
     }
-    .send-stop-btn:hover:not(:disabled) { filter: brightness(0.96); }
+    .send-stop-btn:hover:not(:disabled) { filter: brightness(0.94); }
     .send-stop-btn.stop {
       background: var(--err-bg);
       border-color: var(--err-text);
       color: var(--err-text);
     }
-    .send-stop-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .send-stop-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    [hidden] { display: none !important; }
 
     button:focus-visible,
     input:focus-visible,
@@ -1312,30 +1454,15 @@
     .composer-input:focus-visible { outline: none; }
 
     @media (max-width: 600px) {
-      .topbar { padding: 7px 8px; gap: 5px; }
+      .topbar { padding: 7px 9px; gap: 5px; }
       .topbar-row { gap: 6px; }
       .brand { gap: 5px; font-size: 13px; }
       .controls { gap: 4px; }
-      .switcher { max-width: 205px; }
+      .switcher { max-width: 215px; }
       .switcher-count { display: none; }
-      .meta-bar {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-        -webkit-overflow-scrolling: touch;
-      }
-      .meta-bar::-webkit-scrollbar { display: none; }
-      .meta-bar > * {
-        flex: 0 0 auto;
-        max-width: 72vw;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
+      .meta-bar { gap: 4px; }
       .feed {
-        padding: 10px 8px 18px;
+        padding: 10px 9px 18px;
         gap: 14px;
         scrollbar-gutter: auto;
       }
@@ -1346,27 +1473,47 @@
       .step-summary { padding: 6px 9px; }
       .step-detail { padding: 8px 9px 9px; }
       .composer-dock { padding: 6px 8px max(8px, env(safe-area-inset-bottom)); }
-      .composer-card { padding: 7px 8px; }
+      .composer-card { padding: 6px 8px; }
       .scroll-bottom-btn { right: 12px; }
       .empty-state { padding: 38px 12px; }
     }
     @media (max-width: 420px) {
-      .topbar { padding: 6px; }
+      .topbar { padding: 6px 8px; }
       .brand > span:last-child { display: none; }
       .font-group { display: none; }
       .switcher { max-width: none; flex: 1 1 auto; }
       .switcher-btn { padding: 4px 7px; }
       .icon-btn { padding: 4px 6px; }
-      .feed { padding-left: 6px; padding-right: 6px; gap: 12px; }
+      .feed { padding-left: 7px; padding-right: 7px; gap: 12px; }
       .msg-user, .assistant-prose { border-radius: 11px; }
       .composer-mode-row { gap: 5px; }
-      .composer-options { flex: 1 1 100%; gap: 5px; }
-      .composer-option-label { display: none; }
-      .composer-select-wrap { flex: 1 1 120px; }
-      .composer-select { padding: 5px 6px; }
-      .send-stop-btn { min-width: 58px; height: 30px; padding: 0 9px; }
-      .meta-bar > * { max-width: 76vw; }
+      #modelPicker { max-width: 155px; }
+      .send-stop-btn { min-width: 54px; padding: 0 10px; }
     }
+
+    .workspace-menu {
+      position: absolute;
+      z-index: 60;
+      left: 0;
+      right: 0;
+      min-width: 240px;
+      bottom: calc(100% + 6px);
+      max-height: min(340px, 45vh);
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      box-shadow: var(--shadow-lg);
+    }
+    .workspace-menu h4 { margin: 6px 8px 3px; color: var(--text-subtle); font-size: 10.5px; font-weight: 600; }
+    .workspace-menu button { overflow-wrap: anywhere; }
+    .workspace-menu-path { padding: 5px 8px; color: var(--text-muted); overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.5; }
+    .workspace-menu [data-workspace-browse]::after { content: '›'; float: right; color: var(--text-subtle); }
+
+    .step-card.thinking { border: 1px solid var(--think-border); border-radius: 10px; background: var(--think-bg); }
+    .step-card.thinking .step-summary { padding: 7px 11px; color: var(--think-text); font-weight: 600; }
+    .step-card.thinking .step-detail { background: transparent; color: var(--think-text); border-top: 1px solid var(--think-border); }
   </style>
 </head>
 <body>
@@ -1414,26 +1561,26 @@
     <div class="composer-inner">
       <div class="composer-mode-row">
         <div class="mode-switch" role="group" aria-label="任务模式">
-          <button id="modeNewBtn" class="mode-btn active" type="button" aria-pressed="true">新建任务</button>
-          <button id="modeResumeBtn" class="mode-btn" type="button" aria-pressed="false">续跑当前</button>
+          <button id="modeNewBtn" class="mode-btn active" type="button" aria-pressed="true">＋ 新任务</button>
+          <button id="modeResumeBtn" class="mode-btn" type="button" aria-pressed="false">续跑</button>
         </div>
-        <div id="workspaceField" class="composer-workspace">
-          <label class="composer-workspace-label" for="workspaceInput">工作目录</label>
-          <input id="workspaceInput" class="composer-workspace-input" type="text" autocomplete="off" spellcheck="false" placeholder="输入项目目录路径" />
+        <div id="workspaceField" class="composer-workspace" aria-label="工作目录">
+          <span id="workspaceDisplay" class="workspace-display"></span>
+          <textarea id="workspaceInput" class="composer-workspace-input" rows="2" autocomplete="off" spellcheck="false" placeholder="输入项目目录路径" hidden></textarea>
+          <div class="workspace-choices">
+            <button id="workspaceChoose" class="mode-btn" type="button" aria-expanded="false" aria-haspopup="dialog" title="浏览选择工作目录">目录</button>
+            <button id="workspaceEdit" class="mode-btn" type="button" title="手动输入工作目录">修改</button>
+          </div>
+          <div id="workspaceMenu" class="workspace-menu" role="dialog" aria-label="选择工作目录" hidden></div>
+          <span id="workspaceError" class="workspace-error" role="status"></span>
         </div>
       </div>
       <div class="composer-card">
-        <textarea id="composerInput" class="composer-input" rows="2" placeholder="输入任务指令…" aria-label="任务指令"></textarea>
+        <textarea id="composerInput" class="composer-input" rows="1" placeholder="输入任务指令…" aria-label="任务指令"></textarea>
         <div class="composer-row">
           <div class="composer-options">
-            <label class="composer-select-wrap">
-              <span class="composer-option-label">模型</span>
-              <select id="modelSelect" class="composer-select" aria-label="模型"></select>
-            </label>
-            <label class="composer-select-wrap">
-              <span class="composer-option-label">推理</span>
-              <select id="reasoningSelect" class="composer-select" aria-label="推理强度"></select>
-            </label>
+            <div id="modelPicker" class="composer-picker"><button id="modelPickerButton" class="composer-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="模型" title="选择模型"></button><div id="modelPickerMenu" class="composer-picker-menu" role="listbox" aria-label="模型" hidden></div></div>
+            <div id="reasoningPicker" class="composer-picker"><button id="reasoningPickerButton" class="composer-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="推理强度" title="选择推理强度"></button><div id="reasoningPickerMenu" class="composer-picker-menu" role="listbox" aria-label="推理强度" hidden></div></div>
           </div>
           <div class="composer-actions">
             <button id="sendStopBtn" class="send-stop-btn" type="button" aria-label="发送" title="发送">发送</button>
@@ -1472,8 +1619,8 @@
     const workspaceField = document.getElementById('workspaceField');
     const workspaceInput = document.getElementById('workspaceInput');
     const composerInput = document.getElementById('composerInput');
-    const modelSelect = document.getElementById('modelSelect');
-    const reasoningSelect = document.getElementById('reasoningSelect');
+    const modelSelect = { options: [], value: '' };
+    const reasoningSelect = { options: [], value: '' };
     const sendStopBtn = document.getElementById('sendStopBtn');
     const ctxMenu = document.getElementById('ctxMenu');
     const toastEl = document.getElementById('toast');
@@ -1511,6 +1658,7 @@
     const state = {
       tasks: [],
       agents: [],
+      allowedRoots: [],
       models: [],
       reasoningEfforts: [],
       selectedThreadKey: initialTaskKey,
@@ -1532,6 +1680,8 @@
       composerModel: '',
       composerEffort: '',
       workspaceEdited: false,
+      workspaceValid: true,
+      workspaceChecking: false,
       composerCatalogSignature: '',
       sending: false,
       stopping: false,
@@ -1769,6 +1919,22 @@
       return `<div class="md-content">${out.join('')}</div>`;
     }
 
+    function shortWorkspaceName(rawPath) {
+      const s = String(rawPath || '').trim();
+      if (!s) return '';
+      if (/^[A-Za-z]:[\\/]?$/.test(s)) return s.replace(/\//g, '\\').replace(/^([A-Za-z]:)$/, '$1\\');
+      const cleaned = s.replace(/[\\/]+$/, '');
+      return splitFilePath(cleaned).base || cleaned;
+    }
+
+    function taskOrigin(task) {
+      return task.origin || (task.agent === 'gemini-direct' || !task.source ? 'gemini' : 'panel');
+    }
+
+    function taskEngine(task) {
+      return task?.agent === 'gemini-direct' ? 'direct' : 'codex';
+    }
+
     function getThreads() {
       const map = new Map();
       const sorted = [...state.tasks].sort((a, b) => a.started_at - b.started_at);
@@ -1782,7 +1948,8 @@
       return [...map.values()].sort((a, b) => {
         const la = a.turns[a.turns.length - 1].started_at;
         const lb = b.turns[b.turns.length - 1].started_at;
-        return lb - la;
+        const group = Number(a.turns.at(-1).agent === 'gemini-direct') - Number(b.turns.at(-1).agent === 'gemini-direct');
+        return group || new Date(lb).getTime() - new Date(la).getTime();
       });
     }
 
@@ -2260,7 +2427,7 @@
         ? '✨ Gemini 直接操作（文件 / 命令）'
         : `🤖 Codex (${esc(turn.model || 'default')} · ${esc(turn.reasoning_effort || 'default')})`;
 
-      return `<div class="turn">
+      return `<div class="turn" data-origin="${taskOrigin(turn)}" data-engine="${taskEngine(turn)}">
         ${userBubble}
         <div class="msg-assistant">
           <span class="msg-role-tag">${roleTag}</span>
@@ -2287,8 +2454,14 @@
       }
 
       const formatThreadTitle = (th, last) => {
-        const raw = cleanThreadTitle(th.turns[0].prompt_preview || th.turns[0].prompt) || last.task_id;
-        return last.agent === 'gemini-direct' ? `✨ ${raw}` : raw;
+        const first = th.turns[0];
+        const raw = cleanThreadTitle(first.promptHead || first.prompt_preview || first.prompt) || last.task_id;
+        if (taskOrigin(first) !== 'gemini') return raw;
+        const targets = th.turns.flatMap(t => (t.timeline || []).map(item => item.path || item.file_path || item.target || item.args?.path || item.args?.src || item.args?.dst || item.args?.command).filter(Boolean));
+        const counts = new Map();
+        for (const target of targets) counts.set(target, (counts.get(target) || 0) + 1);
+        const target = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+        return `${splitFilePath(last.workspace || '').base || 'Gemini'} · ${target ? splitFilePath(target).base : raw}`;
       };
 
       const activeThread = threads.find((th) => th.key === state.selectedThreadKey || th.turns.some((t) => t.task_id === state.selectedThreadKey)) || threads[0];
@@ -2310,6 +2483,9 @@
             last.task_id,
             last.status,
             last.agent,
+            taskOrigin(th.turns[0]),
+            th.turns[0].promptHead,
+            th.turns.map(t => t.timeline),
             last.model,
             last.reasoning_effort,
             last.workspace,
@@ -2336,19 +2512,24 @@
         const last = th.turns[th.turns.length - 1];
         const title = formatThreadTitle(th, last);
         const isCurrent = th.key === activeThread.key;
-        const wsFolder = splitFilePath(last.workspace).base || last.workspace;
+        const wsFolder = shortWorkspaceName(last.workspace) || last.workspace;
         const stText = last.status === 'running' ? '运行中' : last.status === 'completed' ? '已完成' : last.status;
-        const modelText = last.agent === 'gemini-direct' ? 'Gemini 直连' : `${last.model || 'default'} · ${last.reasoning_effort || 'default'}`;
-        return `<button type="button" class="thread-opt ${isCurrent ? 'active' : ''}" data-select-thread="${esc(th.key)}">
+        const engine = taskEngine(last);
+        const engineText = engine === 'direct' ? 'Gemini 直连' : `Codex · ${last.model || 'default'}`;
+        const countOrEffort = engine === 'direct'
+          ? `${th.turns.reduce((n, t) => n + (t.timeline?.length || 0), 0)} 步`
+          : `${last.reasoning_effort ? `${esc(last.reasoning_effort)} · ` : ''}${th.turns.length} 轮`;
+        return `<button type="button" data-engine="${engine}" data-origin="${taskOrigin(th.turns[0])}" class="thread-opt ${isCurrent ? 'active' : ''}" data-select-thread="${esc(th.key)}">
           <div class="thread-opt-top">
             <span class="thread-opt-title">${esc(title)}</span>
             <span class="pill ${esc(last.status)}">${esc(stText)}</span>
           </div>
           <div class="thread-opt-meta">
-            <span class="mono">${esc(modelText)}</span>
-            <span>${th.turns.length} 轮</span>
+            <span class="engine-badge ${engine}">${esc(engineText)}</span>
+            <span>${countOrEffort}</span>
             <span>${esc(formatRelativeTime(last.started_at))}</span>
             <span class="mono" style="opacity:0.8">${esc(wsFolder)}</span>
+            <span class="origin-chip">${taskOrigin(th.turns[0]) === 'gemini' ? '🧭 Gemini' : '⌨️ 面板'}</span>
           </div>
         </button>`;
       }).join('');
@@ -2372,6 +2553,7 @@
       const turns = thread.turns.map((t) => JSON.stringify([
         t.task_id ?? null,
         t.agent ?? null,
+        taskOrigin(t),
         t.status ?? null,
         t.model ?? null,
         t.reasoning_effort ?? null,
@@ -2418,6 +2600,10 @@
       const shouldFollow = feedChanged && (threadChanged || (followNew && wasNearBottom));
 
       if (threadChanged) {
+        document.getElementById('workspaceError').textContent = '';
+        state.workspaceEdited = false;
+        closeWorkspaceMenu();
+        void adoptThreadWorkspace(thread);
         const last = thread?.turns[thread.turns.length - 1];
         if (last) {
           if (state.composerMode === 'resume' && last.agent !== 'gemini-direct') {
@@ -2425,9 +2611,7 @@
             state.composerEffort = last.reasoning_effort || '';
             renderComposerCatalog({ force: true });
           }
-          if (state.composerMode === 'new' && !state.workspaceEdited && last.workspace) {
-            workspaceInput.value = last.workspace || '';
-          }
+
         }
         state.renderedThreadKey = threadKey;
       }
@@ -2471,13 +2655,15 @@
       const metaSignature = activeMetaSignature(thread);
       if (state.metaSignature !== metaSignature) {
         state.metaSignature = metaSignature;
+        const engine = taskEngine(last);
+        const wsShort = shortWorkspaceName(last.workspace) || last.workspace;
         metaBar.innerHTML = `
-          <span class="pill ${esc(last.status)}">${last.status === 'running' ? '<span class="pulse"></span>运行中' : esc(last.status)}</span>
-          <span class="pill mono">${last.agent === 'gemini-direct' ? '✨ Gemini 直连' : esc(last.model || 'default')}</span>
+          <span class="pill ${esc(last.status)}">${last.status === 'running' ? '<span class="pulse"></span>运行中' : esc(last.status === 'completed' ? '已完成' : last.status)}</span>
+          <span class="engine-badge ${engine}">${engine === 'direct' ? '✨ Gemini 直连' : `Codex · ${esc(last.model || 'default')}`}</span>
           ${last.reasoning_effort ? `<span class="pill">${esc(last.reasoning_effort)}</span>` : ''}
           <span class="pill mono" id="elapsedPill">${formatDuration(elapsed)}</span>
           ${totalTokens.input_tokens ? `<span class="mono">${formatTokens(totalTokens)}</span>` : ''}
-          <button type="button" class="file-pill" data-file-path="${esc(last.workspace)}" data-workspace="${esc(last.workspace)}" title="点击或右键在资源管理器中打开工作区" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(last.workspace)}</button>
+          ${last.workspace ? `<button type="button" class="file-pill" data-file-path="${esc(last.workspace)}" data-workspace="${esc(last.workspace)}" title="点击在资源管理器中打开：${esc(last.workspace)}">📁 ${esc(wsShort)}</button>` : ''}
         `;
       }
 
@@ -2727,9 +2913,7 @@
       if (options.length && !options.some((o) => o.id === state.composerModel)) {
         state.composerModel = options[0].id;
       }
-      modelSelect.innerHTML = options.length
-        ? options.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')
-        : `<option value="${esc(state.composerModel)}">${esc(state.composerModel || '默认模型')}</option>`;
+      modelSelect.options = options.length ? options.map(o => ({ value: o.id, textContent: o.label })) : [{ value: state.composerModel, textContent: state.composerModel || '默认模型' }];
       modelSelect.value = state.composerModel;
 
       const activeModel = models.find((model) => modelIdOf(model) === state.composerModel);
@@ -2739,19 +2923,78 @@
         state.composerEffort = '';
       }
       const visibleEfforts = levels.length ? levels : (state.composerEffort ? [state.composerEffort] : []);
-      reasoningSelect.innerHTML = [
-        `<option value="">默认${defaultEffort ? ` (${esc(defaultEffort)})` : ''}</option>`,
-        ...visibleEfforts.map((level) => `<option value="${esc(level)}">${esc(level)}</option>`),
-      ].join('');
+      reasoningSelect.options = [
+        { value: '', textContent: `默认${defaultEffort ? ` (${defaultEffort})` : ''}` },
+        ...visibleEfforts.map(level => ({ value: level, textContent: level })),
+      ];
       reasoningSelect.value = state.composerEffort;
+      renderPicker('model');
+      renderPicker('reasoning');
 
       state.composerCatalogSignature = JSON.stringify([models, globalEfforts, state.composerModel, state.composerEffort]);
     }
+
+    const pickerConfig = {
+      model: { button: document.getElementById('modelPickerButton'), menu: document.getElementById('modelPickerMenu'), source: () => modelSelect.options || [], selected: () => state.composerModel },
+      reasoning: { button: document.getElementById('reasoningPickerButton'), menu: document.getElementById('reasoningPickerMenu'), source: () => reasoningSelect.options || [], selected: () => state.composerEffort },
+    };
+    function renderPicker(type) {
+      const picker = pickerConfig?.[type];
+      if (!picker) return;
+      const options = picker.source();
+      const selected = picker.selected();
+      const chosenLabel = options.find(option => option.value === selected)?.textContent || (type === 'model' ? '默认模型' : '默认');
+      picker.button.textContent = type === 'reasoning' ? `推理 · ${chosenLabel}` : chosenLabel;
+      picker.menu.innerHTML = options.map((option, index) => `<button type="button" role="option" class="composer-picker-option ${option.value === selected ? 'active' : ''}" aria-selected="${option.value === selected}" data-picker-type="${type}" data-picker-value="${esc(option.value)}" data-picker-index="${index}">${esc(option.textContent)}</button>`).join('');
+    }
+    function closePickers() {
+      for (const picker of Object.values(pickerConfig)) { picker.menu.hidden = true; picker.button.setAttribute('aria-expanded', 'false'); }
+    }
+    for (const [type, picker] of Object.entries(pickerConfig)) {
+      picker.button.addEventListener('click', () => {
+        const opening = picker.menu.hidden;
+        closePickers();
+        picker.menu.hidden = !opening;
+        picker.button.setAttribute('aria-expanded', String(opening));
+        if (opening) picker.menu.querySelector('[aria-selected="true"]')?.focus();
+      });
+      picker.menu.addEventListener('click', event => {
+        const option = event.target.closest('[data-picker-value]');
+        if (!option) return;
+        if (type === 'model') {
+          state.composerModel = option.dataset.pickerValue;
+          const levels = reasoningLevelsFor(state.composerModel);
+          if (state.composerEffort && levels.length && !levels.includes(state.composerEffort)) state.composerEffort = '';
+          renderComposerCatalog({ force: true });
+          void saveDefaults();
+        } else {
+          state.composerEffort = option.dataset.pickerValue;
+          renderPicker('reasoning');
+          void saveDefaults();
+        }
+        syncComposerControls();
+        closePickers();
+        picker.button.focus();
+      });
+      picker.menu.addEventListener('keydown', event => {
+        const options = [...picker.menu.querySelectorAll('[role="option"]')];
+        const index = options.indexOf(document.activeElement);
+        if (event.key === 'Escape') { event.preventDefault(); closePickers(); picker.button.focus(); }
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus(); }
+        else if (event.key === 'Enter') { event.preventDefault(); document.activeElement?.click(); }
+      });
+    }
+    document.addEventListener('click', event => { if (!event.target.closest('.composer-picker')) closePickers(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closePickers(); });
 
     function syncComposerControls() {
       const active = currentActiveThread();
       const last = active?.turns[active.turns.length - 1] || null;
       const canResume = Boolean(last && last.agent !== 'gemini-direct');
+      const direct = last?.agent === 'gemini-direct';
+      document.querySelector('.composer-options').hidden = direct;
+      if (direct) closePickers();
+      composerInput.placeholder = direct ? '输入指令，新建一个 Codex 任务…' : '输入任务指令…';
       if (state.composerMode === 'resume' && !canResume) state.composerMode = 'new';
       const isNew = state.composerMode === 'new';
       const busy = state.sending || state.stopping;
@@ -2762,7 +3005,17 @@
       modeNewBtn.disabled = busy;
       modeResumeBtn.disabled = busy || !canResume;
       modeResumeBtn.title = canResume ? '续跑当前选中的任务' : '请先选择一个 Codex 任务';
-      workspaceField.hidden = !isNew;
+      workspaceField.hidden = false;
+      const activeWs = isNew ? workspaceInput.value : (last?.workspace || workspaceInput.value);
+      const wsDisplayEl = document.getElementById('workspaceDisplay');
+      wsDisplayEl.textContent = activeWs ? `📁 ${shortWorkspaceName(activeWs)}` : '📁 未选择目录';
+      wsDisplayEl.title = activeWs ? `工作目录：${activeWs}` : '选择或输入工作目录';
+      workspaceField.classList.toggle('editing', !workspaceInput.hidden);
+      document.getElementById('workspaceEdit').hidden = !isNew;
+      document.getElementById('workspaceChoose').hidden = !isNew;
+      if (workspaceInput.hidden && workspaceInput.value) {
+        try { localStorage.setItem('gb_workspace', workspaceInput.value); } catch { /* storage may be unavailable */ }
+      }
 
       const running = !isNew && last?.status === 'running';
       sendStopBtn.classList.toggle('stop', running);
@@ -2772,15 +3025,15 @@
       sendStopBtn.setAttribute('aria-label', state.stopping ? '正在停止' : running ? '停止任务' : '发送任务');
       sendStopBtn.title = state.stopping ? '正在停止当前任务…' : running ? '停止当前任务' : '发送任务';
       const promptReady = composerInput.value.trim().length > 0;
-      const targetReady = isNew ? workspaceInput.value.trim().length > 0 : canResume;
+      const targetReady = isNew ? workspaceInput.value.trim().length > 0 && state.workspaceValid && !state.workspaceChecking && workspaceInput.hidden : canResume;
       sendStopBtn.disabled = busy || (!running && (!promptReady || !targetReady));
     }
 
     function resizeComposer() {
       composerInput.style.height = 'auto';
-      const height = Math.min(140, Math.max(44, composerInput.scrollHeight));
+      const height = Math.min(124, Math.max(34, composerInput.scrollHeight));
       composerInput.style.height = `${height}px`;
-      composerInput.style.overflowY = composerInput.scrollHeight > 140 ? 'auto' : 'hidden';
+      composerInput.style.overflowY = composerInput.scrollHeight > 124 ? 'auto' : 'hidden';
       htmlEl.style.setProperty('--composer-height', `${composerDock.offsetHeight}px`);
       updateScrollBottomButton();
     }
@@ -2822,6 +3075,10 @@
     async function loadModels() {
       try {
         const data = await requestJson('/api/models');
+        if (!state.composerModel && data.defaults) {
+          state.composerModel = data.defaults.model || '';
+          state.composerEffort = data.defaults.reasoning_effort || '';
+        }
         state.models = Array.isArray(data.models) ? data.models : [];
         state.reasoningEfforts = Array.isArray(data.reasoning_efforts) ? data.reasoning_efforts : [];
         renderComposerCatalog();
@@ -2833,6 +3090,7 @@
       try {
         const data = await requestJson('/api/agents');
         state.agents = Array.isArray(data.agents) ? data.agents : [];
+        state.allowedRoots = Array.isArray(data.allowedRoots) ? data.allowedRoots : [];
         render();
       } catch { /* keep existing agent summary on transient failures */ }
     }
@@ -2867,7 +3125,7 @@
         state.composerEffort = last.reasoning_effort || '';
         renderComposerCatalog({ force: true });
       } else {
-        if (!state.workspaceEdited && last?.workspace) workspaceInput.value = last.workspace;
+        void adoptThreadWorkspace(currentActiveThread());
       }
       syncComposerControls();
       resizeComposer();
@@ -2883,6 +3141,7 @@
         state.tasks.unshift({
           ...submitted,
           task_id: taskId,
+          origin: submitted.origin || 'panel',
           agent: submitted.agent || 'codex',
           workspace: submitted.workspace || workspace || '',
           prompt: submitted.prompt || prompt,
@@ -2945,7 +3204,7 @@
         request = () => resumeTaskRequest(previousLast.task_id, payload);
       } else {
         workspace = workspaceInput.value.trim();
-        if (!workspace) {
+        if (!workspace || !state.workspaceValid || state.workspaceChecking || !workspaceInput.hidden) {
           showToast('请输入工作目录');
           workspaceInput.focus();
           return;
@@ -2991,29 +3250,176 @@
       }
     }
 
-    modeNewBtn.addEventListener('click', () => setComposerMode('new'));
-    modeResumeBtn.addEventListener('click', () => setComposerMode('resume'));
-    modelSelect.addEventListener('change', () => {
-      state.composerModel = modelSelect.value;
-      const levels = reasoningLevelsFor(state.composerModel);
-      if (state.composerEffort && levels.length && !levels.includes(state.composerEffort)) {
-        state.composerEffort = '';
+    let settingsQueue = Promise.resolve();
+    function saveDefaults() {
+      const body = JSON.stringify({ model: state.composerModel, reasoning_effort: state.composerEffort });
+      settingsQueue = settingsQueue.then(async () => {
+      try {
+        await requestJson('/api/settings', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+      } catch { /* Settings may not be available on older servers. */ }
+      });
+      return settingsQueue;
+    }
+
+    async function validateWorkspace() {
+      if (workspaceInput.hidden || state.workspaceChecking) return;
+      const workspace = workspaceInput.value.trim();
+      state.workspaceChecking = true;
+      syncComposerControls();
+      try {
+        const result = await requestJson('/api/workspace-check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace }) });
+        if (!result.ok) throw new Error(result.error || '目录不可用');
+        workspaceInput.value = result.workspace || workspace;
+        state.workspaceValid = true;
+        workspaceInput.hidden = true;
+        workspaceField.classList.remove('editing');
+        document.getElementById('workspaceDisplay').hidden = false;
+        document.getElementById('workspaceError').textContent = '';
+        document.getElementById('workspaceEdit').textContent = '修改';
+      } catch (error) {
+        state.workspaceValid = false;
+        if (!/^HTTP (404|405|501)$/.test(error.message) && error.name !== 'TypeError') document.getElementById('workspaceError').textContent = error.message;
+      } finally {
+        state.workspaceChecking = false;
+        syncComposerControls();
+        resizeComposer();
       }
-      renderComposerCatalog({ force: true });
+    }
+    let workspaceSelectionSeq = 0;
+    async function adoptThreadWorkspace(thread) {
+      const seq = ++workspaceSelectionSeq;
+      const last = thread?.turns.at(-1);
+      const recentCodex = [...state.tasks].filter(task => task.agent === 'codex').sort((a, b) => new Date(b.started_at) - new Date(a.started_at))[0];
+      const candidate = last?.agent === 'codex' ? last.workspace : recentCodex?.workspace;
+      state.workspaceChecking = true;
+      state.workspaceValid = false;
+      workspaceInput.hidden = true;
+      workspaceField.classList.remove('editing');
+      document.getElementById('workspaceDisplay').hidden = false;
+      document.getElementById('workspaceEdit').textContent = '修改';
+      document.getElementById('workspaceError').textContent = '';
+      syncComposerControls();
+      let workspace = '';
+      try {
+        if (candidate) {
+          const result = await requestJson('/api/workspace-check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace: candidate }) });
+          if (result.ok) workspace = result.workspace || candidate;
+        }
+      } catch { /* Invalid historical directories silently fall back to the server default. */ }
+      if (!workspace) {
+        try { workspace = (await requestJson('/api/workspace-default')).workspace || ''; } catch { /* Keep the workspace empty if unavailable. */ }
+      }
+      if (seq !== workspaceSelectionSeq || state.workspaceEdited) return;
+      workspaceInput.value = workspace;
+      state.workspaceChecking = false;
+      state.workspaceValid = Boolean(workspace);
+      syncComposerControls();
+      resizeComposer();
+    }
+    document.getElementById('workspaceEdit').addEventListener('click', () => {
+      ++workspaceSelectionSeq;
+      state.workspaceChecking = false;
+      state.workspaceEdited = true;
+      if (!workspaceInput.hidden) { void validateWorkspace(); return; }
+      workspaceInput.hidden = false;
+      workspaceField.classList.add('editing');
+      document.getElementById('workspaceDisplay').hidden = true;
+      document.getElementById('workspaceEdit').textContent = '确认';
+      state.workspaceValid = false;
+      workspaceInput.focus();
       syncComposerControls();
     });
-    reasoningSelect.addEventListener('change', () => {
-      state.composerEffort = reasoningSelect.value;
-      syncComposerControls();
+    workspaceInput.addEventListener('blur', () => void validateWorkspace());
+    let workspaceBrowseSeq = 0;
+    let workspaceBrowsePath = '';
+    let workspaceRecentPaths = [];
+    function workspacePathKey(path) {
+      return String(path).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    }
+    function workspaceParent(path) {
+      const normalized = path.replace(/\\/g, '/').replace(/\/+$/, '');
+      if (!normalized.includes('/')) return '';
+      let parent = normalized.slice(0, normalized.lastIndexOf('/'));
+      if (/^[a-z]:$/i.test(parent)) parent += '/';
+      const key = workspacePathKey(parent);
+      return state.allowedRoots.some(root => key === workspacePathKey(root) || key.startsWith(workspacePathKey(root) + '/')) ? parent : '';
+    }
+    async function browseWorkspace(path, useDefault = false) {
+      const seq = ++workspaceBrowseSeq;
+      const menu = document.getElementById('workspaceMenu');
+      menu.innerHTML = '<div class="workspace-menu-path" role="status">正在读取目录…</div>';
+      try {
+        let directory;
+        try {
+          directory = await requestJson(`/api/workspace-children?path=${encodeURIComponent(path)}`);
+        } catch (error) {
+          if (!useDefault) throw error;
+          const fallback = await requestJson('/api/workspace-default');
+          directory = await requestJson(`/api/workspace-children?path=${encodeURIComponent(fallback.workspace)}`);
+        }
+        if (seq !== workspaceBrowseSeq || menu.hidden) return;
+        workspaceBrowsePath = directory.path;
+        const parent = workspaceParent(directory.path);
+        const folders = (paths) => paths.map(item => `<button type="button" class="composer-picker-option" data-workspace-browse="${esc(item.path)}">📁 ${esc(item.name || item.path)}</button>`).join('');
+        menu.innerHTML = `<div class="workspace-menu-path">${esc(directory.path)}</div><button type="button" class="composer-picker-option active" data-workspace-choice="${esc(directory.path)}">✓ 使用当前目录</button>${parent ? `<button type="button" class="composer-picker-option" data-workspace-browse="${esc(parent)}">↰ 返回上级</button>` : ''}<h4>子文件夹</h4>${folders(directory.children || []) || '<div class="workspace-menu-path">没有子文件夹</div>'}${state.allowedRoots.length ? '<h4>允许的根目录</h4>' + folders(state.allowedRoots.map(path => ({ path }))) : ''}${workspaceRecentPaths.length ? '<h4>最近用过的目录</h4>' + folders(workspaceRecentPaths.map(path => ({ path }))) : ''}<button type="button" class="composer-picker-option" data-workspace-manual>手动输入目录…</button>`;
+        menu.scrollTop = 0;
+      } catch (error) {
+        if (seq !== workspaceBrowseSeq || menu.hidden) return;
+        menu.innerHTML = `<div class="workspace-menu-path" role="status">${esc(error.message)}</div>${workspaceBrowsePath ? `<button type="button" class="composer-picker-option" data-workspace-browse="${esc(workspaceBrowsePath)}">返回上一目录</button>` : ''}<button type="button" class="composer-picker-option" data-workspace-manual>手动输入目录…</button>`;
+      }
+    }
+    function closeWorkspaceMenu() {
+      ++workspaceBrowseSeq;
+      document.getElementById('workspaceMenu').hidden = true;
+      document.getElementById('workspaceChoose').setAttribute('aria-expanded', 'false');
+    }
+    document.getElementById('workspaceChoose').addEventListener('click', async () => {
+      const menu = document.getElementById('workspaceMenu');
+      if (!menu.hidden) { closeWorkspaceMenu(); return; }
+      const seq = ++workspaceBrowseSeq;
+      const current = (state.composerMode === 'new' ? workspaceInput.value : activeLastTask()?.workspace) || workspaceInput.value || '';
+      const recent = [...new Map([...state.tasks].sort((a, b) => new Date(b.started_at) - new Date(a.started_at)).filter(task => task.workspace).map(task => [workspacePathKey(task.workspace), task.workspace])).values()];
+      workspaceBrowsePath = '';
+      closePickers();
+      menu.innerHTML = '<div class="workspace-menu-path" role="status">正在读取目录…</div>';
+      menu.hidden = false;
+      document.getElementById('workspaceChoose').setAttribute('aria-expanded', 'true');
+      const checked = await Promise.all(recent.map(async workspace => {
+        try {
+          const result = await requestJson('/api/workspace-check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspace }) });
+          return result.ok ? result.workspace || workspace : null;
+        } catch { return null; }
+      }));
+      if (seq !== workspaceBrowseSeq || menu.hidden) return;
+      workspaceRecentPaths = checked.filter(Boolean).slice(0, 5);
+      void browseWorkspace(current, true);
     });
+    document.getElementById('workspaceMenu').addEventListener('click', event => {
+      const option = event.target.closest('[data-workspace-browse], [data-workspace-choice], [data-workspace-manual]');
+      if (!option) return;
+      if (option.hasAttribute('data-workspace-browse')) { void browseWorkspace(option.dataset.workspaceBrowse); return; }
+      closeWorkspaceMenu();
+      if (workspaceInput.hidden) document.getElementById('workspaceEdit').click();
+      if (option.hasAttribute('data-workspace-choice')) {
+        workspaceInput.value = option.dataset.workspaceChoice;
+        void validateWorkspace();
+      }
+    });
+    document.addEventListener('click', event => { if (!event.composedPath().includes(workspaceField)) closeWorkspaceMenu(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeWorkspaceMenu(); });
+
+
+    modeNewBtn.addEventListener('click' , () => setComposerMode('new'));
+    modeResumeBtn.addEventListener('click', () => setComposerMode('resume'));
     workspaceInput.addEventListener('input', () => {
       state.workspaceEdited = true;
+      state.workspaceValid = false;
       syncComposerControls();
     });
     workspaceInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        composerInput.focus();
+        void validateWorkspace();
       }
     });
     composerInput.addEventListener('input', () => {
